@@ -1,0 +1,12 @@
+# Maven build output
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# macOS
+.DS_Store
+
+# Claude Code project instructions (local only)
+CLAUDE.md

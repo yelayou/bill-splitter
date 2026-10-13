@@ -1,5 +1,6 @@
 package com.billsplitter;
 
+import com.billsplitter.service.GroupService;
 import com.billsplitter.ui.ConsoleInput;
 import com.billsplitter.ui.MainMenu;
 
@@ -20,7 +21,8 @@ public class BillSplitterApp {
         // One Scanner for the whole app: several Scanners on System.in can lose input.
         // try-with-resources closes it automatically when the app ends.
         try (Scanner scanner = new Scanner(System.in)) {
-            MainMenu mainMenu = new MainMenu(new ConsoleInput(scanner));
+            // Build the objects here and pass them in ("wiring"); the menus never create their own.
+            MainMenu mainMenu = new MainMenu(new ConsoleInput(scanner), new GroupService());
             mainMenu.run();
         } catch (IllegalStateException e) {
             // Input stream closed (for example Ctrl+D): exit cleanly instead of showing a stack trace.

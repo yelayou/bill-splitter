@@ -33,4 +33,42 @@ public class ConsoleInput {
         }
         return scanner.nextLine().trim();
     }
+
+    /**
+     * Asks for a whole number until the user types one between {@code min} and {@code max}.
+     *
+     * @param prompt the text shown before the cursor
+     * @param min    smallest accepted value
+     * @param max    largest accepted value
+     * @return the number typed by the user
+     */
+    public int readInt(String prompt, int min, int max) {
+        while (true) {
+            String text = readLine(prompt);
+            // Validate before parsing: 1–9 digits always fit in an int, so parseInt cannot throw.
+            if (text.matches("\\d{1,9}")) {
+                int value = Integer.parseInt(text);
+                if (value >= min && value <= max) {
+                    return value;
+                }
+            }
+            System.out.println("Please enter a whole number from " + min + " to " + max + ".");
+        }
+    }
+
+    /**
+     * Asks for text until the user types something that is not blank.
+     *
+     * @param prompt the text shown before the cursor
+     * @return the non-blank, trimmed text
+     */
+    public String readNonBlank(String prompt) {
+        while (true) {
+            String text = readLine(prompt);
+            if (!text.isEmpty()) {
+                return text;
+            }
+            System.out.println("This cannot be empty.");
+        }
+    }
 }

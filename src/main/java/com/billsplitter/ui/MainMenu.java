@@ -1,6 +1,7 @@
 package com.billsplitter.ui;
 
 import com.billsplitter.model.Group;
+import com.billsplitter.service.ExpenseService;
 import com.billsplitter.service.GroupService;
 
 import java.util.ArrayList;
@@ -17,15 +18,20 @@ public class MainMenu {
     /** Creates and stores the groups. */
     private final GroupService groupService;
 
+    /** Passed on to each group menu, for adding expenses. */
+    private final ExpenseService expenseService;
+
     /**
      * Creates the main menu.
      *
-     * @param input        the console input shared by all menus
-     * @param groupService the service that holds all groups
+     * @param input          the console input shared by all menus
+     * @param groupService   the service that holds all groups
+     * @param expenseService the service that adds expenses
      */
-    public MainMenu(ConsoleInput input, GroupService groupService) {
+    public MainMenu(ConsoleInput input, GroupService groupService, ExpenseService expenseService) {
         this.input = input;
         this.groupService = groupService;
+        this.expenseService = expenseService;
     }
 
     /**
@@ -151,7 +157,7 @@ public class MainMenu {
         // The menu numbers groups from 1, but the list index starts at 0.
         Group group = groups.get(choice - 1);
         // Created here, not injected: which group to open is only known at this point.
-        new GroupMenu(input, group).run();
+        new GroupMenu(input, group, expenseService).run();
     }
 
     /**

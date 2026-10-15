@@ -1,5 +1,7 @@
 package com.billsplitter.ui;
 
+import com.billsplitter.util.MoneyFormatter;
+
 import java.util.Scanner;
 
 /**
@@ -69,6 +71,24 @@ public class ConsoleInput {
                 return text;
             }
             System.out.println("This cannot be empty.");
+        }
+    }
+
+    /**
+     * Asks for a dollar amount until the user types a valid one, such as "12" or "12.50".
+     *
+     * @param prompt the text shown before the cursor
+     * @return the amount in cents (0 or more)
+     */
+    public long readAmount(String prompt) {
+        while (true) {
+            String text = readLine(prompt);
+            try {
+                return MoneyFormatter.parse(text);
+            } catch (IllegalArgumentException e) {
+                // Bad amount: show why and ask again instead of crashing.
+                System.out.println(e.getMessage());
+            }
         }
     }
 }

@@ -23,6 +23,9 @@ public class Group {
     /** Members in the order they were entered. */
     private final List<Member> members;
 
+    /** Expenses in the order they were added. */
+    private final List<Expense> expenses = new ArrayList<>();
+
     /**
      * Creates a group.
      *
@@ -61,6 +64,35 @@ public class Group {
      */
     public List<Member> getMembers() {
         return Collections.unmodifiableList(members);
+    }
+
+    /**
+     * Returns the expenses of the group.
+     *
+     * @return a read-only view of the expenses, in the order they were added
+     */
+    public List<Expense> getExpenses() {
+        return Collections.unmodifiableList(expenses);
+    }
+
+    /**
+     * Adds an expense to the group.
+     *
+     * @param expense the expense to add
+     * @throws IllegalArgumentException if the payer or anyone with a share is not in this group
+     */
+    public void addExpense(Expense expense) {
+        // contains() uses equals(); Member doesn't override it, so this checks
+        // for the exact same Member object, which is what we want here.
+        if (!members.contains(expense.getPayer())) {
+            throw new IllegalArgumentException("The payer is not in this group.");
+        }
+        for (Member m : expense.getSharesCents().keySet()) {
+            if (!members.contains(m)) {
+                throw new IllegalArgumentException(m.getName() + " is not in this group.");
+            }
+        }
+        expenses.add(expense);
     }
 
     /**

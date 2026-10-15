@@ -1,6 +1,14 @@
 package com.billsplitter.ui;
 
+import com.billsplitter.model.Expense;
 import com.billsplitter.model.Group;
+import com.billsplitter.model.Member;
+import com.billsplitter.service.ExpenseService;
+import com.billsplitter.util.MoneyFormatter;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Console menu for working inside one group: expenses, balances and settle up.
@@ -13,15 +21,20 @@ public class GroupMenu {
     /** The group this menu works on. */
     private final Group group;
 
+    /** Adds expenses and keeps balances up to date. */
+    private final ExpenseService expenseService;
+
     /**
      * Creates the menu for one group.
      *
-     * @param input the console input shared by all menus
-     * @param group the group to work on
+     * @param input          the console input shared by all menus
+     * @param group          the group to work on
+     * @param expenseService the service that adds expenses
      */
-    public GroupMenu(ConsoleInput input, Group group) {
+    public GroupMenu(ConsoleInput input, Group group, ExpenseService expenseService) {
         this.input = input;
         this.group = group;
+        this.expenseService = expenseService;
     }
 
     /**
@@ -33,7 +46,7 @@ public class GroupMenu {
             printOptions();
             String choice = input.readLine("Choose an option: ");
             switch (choice) {
-                case "1" -> comingSoon("Add expense");
+                case "1" -> addExpense();
                 case "2" -> comingSoon("View expenses");
                 case "3" -> comingSoon("Edit or delete expense");
                 case "4" -> comingSoon("View balances");
@@ -57,6 +70,79 @@ public class GroupMenu {
         System.out.println("4. View balances");
         System.out.println("5. Settle up");
         System.out.println("0. Back to main menu");
+    }
+
+    /**
+     * Asks for the expense details and adds an expense split equally among all members.
+     */
+    private void addExpense() {
+        String description = input.readNonBlank("Description: ");
+        long amountCents = readPositiveAmount();
+        Member payer = readPayer();
+        // The service has the final say; show its message if it rejects anything.
+        try {
+            Expense expense = expenseService.addEqualExpense(group, description, amountCents, payer);
+            System.out.println("Added \"" + expense.getDescription() + "\": "
+                    + MoneyFormatter.format(expense.getAmountCents())
+                    + " paid by " + payer.getName() + ", split " + expense.getSplitType().getLabel().toLowerCase());
+            System.out.println("Shares: " + describeShares(expense.getSharesCents()));
+        } catch (IllegalArgumentException e) {
+            System.out.println("Could not add expense: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Asks for an amount until it is more than $0.00.
+     *
+     * @return the amount in cents
+     */
+    private long readPositiveAmount() {
+        while (true) {
+            long cents = input.readAmount("Amount: $");
+            if (cents > 0) {
+                return cents;
+            }
+            System.out.println("Amount must be more than $0.00.");
+        }
+    }
+
+    /**
+     * Lists the members numbered from 1 and asks who paid.
+     *
+     * @return the chosen member
+     */
+    private Member readPayer() {
+        List<Member> members = group.getMembers();
+        System.out.println("Who paid?");
+        for (int i = 0; i < members.size(); i++) {
+            System.out.println((i + 1) + ". " + members.get(i).getName());
+        }
+        int choice = input.readInt("Payer: ", 1, members.size());
+        // The menu numbers members from 1, but the list index starts at 0.
+        return members.get(choice - 1);
+    }
+
+    /**
+     * Formats shares as "Alice $33.34, Bob $33.33, Carol $33.33".
+     *
+     * @param sharesCents each member's share in cents
+     * @return the shares as one line of text
+     */
+    private String describeShares(Map<Member, Long> sharesCents) {
+        // Lambda: turn each (member, share) pair into "Name $x.xx", then join with ", "
+        return sharesCents.entrySet().stream()
+                .map(e -> e.getKey().getName() + " " + MoneyFormatter.format(e.getValue()))
+                .collect(Collectors.joining(", "));
+        /* Classic equivalent:
+        StringBuilder result = new StringBuilder();
+        for (Map.Entry<Member, Long> e : sharesCents.entrySet()) {
+            if (result.length() > 0) {
+                result.append(", ");
+            }
+            result.append(e.getKey().getName()).append(" ").append(MoneyFormatter.format(e.getValue()));
+        }
+        return result.toString();
+        */
     }
 
     /**

@@ -1,12 +1,10 @@
 package com.billsplitter.ui;
 
 import com.billsplitter.model.Group;
-import com.billsplitter.model.Member;
 import com.billsplitter.service.GroupService;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Top-level console menu: create a group, open a group, or exit.
@@ -80,7 +78,7 @@ public class MainMenu {
         try {
             Group group = groupService.createGroup(groupName, memberNames);
             System.out.println("Group \"" + group.getName() + "\" created with "
-                    + group.getMembers().size() + " members: " + joinNames(group.getMembers()));
+                    + group.getMembers().size() + " members: " + MenuText.joinNames(group.getMembers()));
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println("Could not create group: " + e.getMessage());
         }
@@ -137,32 +135,38 @@ public class MainMenu {
     }
 
     /**
-     * Joins member names with commas, for example "Alice, Bob, Carol".
-     *
-     * @param members the members to list
-     * @return the names separated by ", "
+     * Lists the groups, lets the user pick one, and opens its group menu.
      */
-    private String joinNames(List<Member> members) {
-        // Method reference: turn each Member into its name, then join with ", "
-        return members.stream()
-                .map(Member::getName)
-                .collect(Collectors.joining(", "));
-        /* Classic way: build a StringBuilder and append each name with a comma in between.
-        StringBuilder result = new StringBuilder();
-        for (Member m : members) {
-            if (result.length() > 0) {
-                result.append(", ");
-            }
-            result.append(m.getName());
+    private void openGroup() {
+        List<Group> groups = groupService.getGroups();
+        if (groups.isEmpty()) {
+            System.out.println("No groups yet. Create one first (option 1).");
+            return;
         }
-        return result.toString();
-        */
+        printGroups(groups);
+        int choice = input.readInt("Choose a group: ", 0, groups.size());
+        if (choice == 0) {
+            return;
+        }
+        // The menu numbers groups from 1, but the list index starts at 0.
+        Group group = groups.get(choice - 1);
+        // Created here, not injected: which group to open is only known at this point.
+        new GroupMenu(input, group).run();
     }
 
     /**
-     * Opens an existing group (built after Create group).
+     * Prints the groups numbered from 1, plus a "0. Back" option.
+     *
+     * @param groups the groups to list
      */
-    private void openGroup() {
-        System.out.println("Open group: coming soon.");
+    private void printGroups(List<Group> groups) {
+        System.out.println();
+        System.out.println("--- Your Groups ---");
+        for (int i = 0; i < groups.size(); i++) {
+            Group group = groups.get(i);
+            System.out.println((i + 1) + ". " + group.getName()
+                    + " (" + group.getMembers().size() + " members)");
+        }
+        System.out.println("0. Back");
     }
 }

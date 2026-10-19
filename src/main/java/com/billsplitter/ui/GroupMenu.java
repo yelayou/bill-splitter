@@ -50,7 +50,7 @@ public class GroupMenu {
             switch (choice) {
                 case "1" -> addExpense();
                 case "2" -> viewExpenses();
-                case "3" -> comingSoon("Edit or delete expense");
+                case "3" -> editOrDeleteExpense();
                 case "4" -> comingSoon("View balances");
                 case "5" -> comingSoon("Settle up");
                 case "0" -> running = false;
@@ -78,22 +78,75 @@ public class GroupMenu {
      * Asks for the expense details and split type, then adds the expense.
      */
     private void addExpense() {
+        // The service has the final say; show its message if it rejects anything.
+        try {
+            Expense expense = readExpense();
+            expenseService.addExpense(group, expense);
+            printExpense("Added", expense);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Could not add expense: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Asks for every detail of an expense and builds it (without storing it).
+     * Used by both Add and Edit.
+     *
+     * @return the new expense
+     * @throws IllegalArgumentException if the service rejects the details
+     */
+    private Expense readExpense() {
         String description = input.readNonBlank("Description: ");
         long amountCents = readPositiveAmount();
         Member payer = readPayer();
         SplitType splitType = readSplitType();
-        // The service has the final say; show its message if it rejects anything.
+        // Switch expression on an enum: it returns a value, and the compiler
+        // checks that every SplitType is handled, so no "default" is needed.
+        return switch (splitType) {
+            case EQUAL_ALL -> expenseService.createEqualExpense(group, description, amountCents, payer);
+            case CUSTOM -> expenseService.createCustomExpense(description, amountCents, payer,
+                    readCustomShares(amountCents));
+        };
+    }
+
+    /**
+     * Lets the user pick an expense by number, then edit it (re-enter all details) or delete it.
+     */
+    private void editOrDeleteExpense() {
+        List<Expense> expenses = group.getExpenses();
+        if (expenses.isEmpty()) {
+            System.out.println("No expenses yet. Add one with option 1.");
+            return;
+        }
+        printExpenseTable(expenses);
+        int number = input.readInt("Expense number (0 to cancel): ", 0, expenses.size());
+        if (number == 0) {
+            return;
+        }
+        // The table numbers expenses from 1, but the list index starts at 0.
+        int index = number - 1;
+        Expense chosen = expenses.get(index);
+
+        System.out.println("1. Edit");
+        System.out.println("2. Delete");
+        System.out.println("0. Cancel");
+        int action = input.readInt("Choose: ", 0, 2);
         try {
-            // Switch expression on an enum: it returns a value, and the compiler
-            // checks that every SplitType is handled, so no "default" is needed.
-            Expense expense = switch (splitType) {
-                case EQUAL_ALL -> expenseService.addEqualExpense(group, description, amountCents, payer);
-                case CUSTOM -> expenseService.addCustomExpense(group, description, amountCents, payer,
-                        readCustomShares(amountCents));
-            };
-            printAdded(expense);
+            if (action == 1) {
+                System.out.println("Enter the new details for \"" + chosen.getDescription() + "\":");
+                Expense updated = readExpense();
+                expenseService.updateExpense(group, index, updated);
+                printExpense("Updated", updated);
+            } else if (action == 2) {
+                if (input.readYesNo("Delete \"" + chosen.getDescription() + "\"? (y/n): ")) {
+                    expenseService.deleteExpense(group, index);
+                    System.out.println("Deleted \"" + chosen.getDescription() + "\". Balances updated.");
+                } else {
+                    System.out.println("Not deleted.");
+                }
+            }
         } catch (IllegalArgumentException e) {
-            System.out.println("Could not add expense: " + e.getMessage());
+            System.out.println("Could not change expense: " + e.getMessage());
         }
     }
 
@@ -142,12 +195,13 @@ public class GroupMenu {
     }
 
     /**
-     * Prints a summary of an expense that was just added.
+     * Prints a summary of an expense that was just added or updated.
      *
-     * @param expense the new expense
+     * @param action  what happened, for example "Added" or "Updated"
+     * @param expense the expense
      */
-    private void printAdded(Expense expense) {
-        System.out.println("Added \"" + expense.getDescription() + "\": "
+    private void printExpense(String action, Expense expense) {
+        System.out.println(action + " \"" + expense.getDescription() + "\": "
                 + MoneyFormatter.format(expense.getAmountCents())
                 + " paid by " + expense.getPayer().getName());
         System.out.println("Split: " + expense.getSplitType().getLabel());
@@ -218,6 +272,16 @@ public class GroupMenu {
             System.out.println("No expenses yet. Add one with option 1.");
             return;
         }
+        printExpenseTable(expenses);
+    }
+
+    /**
+     * Prints expenses as a numbered table, followed by the total spent.
+     * Shared by View expenses and Edit or delete expense.
+     *
+     * @param expenses the expenses to print; not empty
+     */
+    private void printExpenseTable(List<Expense> expenses) {
         // Size the text columns to the longest value, so the table lines up.
         int descWidth = "Description".length();
         int payerWidth = "Paid by".length();

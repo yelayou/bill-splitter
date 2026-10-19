@@ -26,10 +26,8 @@ public class ExpenseService {
      * @throws IllegalArgumentException if any value is invalid
      */
     public Expense addEqualExpense(Group group, String description, long amountCents, Member payer) {
-        Map<Member, Long> shares = splitEqually(amountCents, group.getMembers(), payer);
-        Expense expense = new Expense(description, amountCents, payer, SplitType.EQUAL_ALL, shares);
-        group.addExpense(expense);
-        recalculateBalances(group);
+        Expense expense = createEqualExpense(group, description, amountCents, payer);
+        addExpense(group, expense);
         return expense;
     }
 
@@ -47,11 +45,79 @@ public class ExpenseService {
      */
     public Expense addCustomExpense(Group group, String description, long amountCents,
                                     Member payer, Map<Member, Long> sharesCents) {
+        Expense expense = createCustomExpense(description, amountCents, payer, sharesCents);
+        addExpense(group, expense);
+        return expense;
+    }
+
+    /**
+     * Builds (but does not store) an expense split equally among all members of the group.
+     *
+     * @param group       the group whose members share the cost
+     * @param description what the money was spent on
+     * @param amountCents the total in cents; must be more than 0
+     * @param payer       the member who paid; gets any leftover cents
+     * @return the new expense
+     * @throws IllegalArgumentException if any value is invalid
+     */
+    public Expense createEqualExpense(Group group, String description, long amountCents, Member payer) {
+        Map<Member, Long> shares = splitEqually(amountCents, group.getMembers(), payer);
+        return new Expense(description, amountCents, payer, SplitType.EQUAL_ALL, shares);
+    }
+
+    /**
+     * Builds (but does not store) an expense with a custom share for each member.
+     *
+     * @param description what the money was spent on
+     * @param amountCents the total in cents; must be more than 0
+     * @param payer       the member who paid
+     * @param sharesCents each member's share in cents; must add up to {@code amountCents}
+     * @return the new expense
+     * @throws IllegalArgumentException if any value is invalid or the shares don't add up
+     */
+    public Expense createCustomExpense(String description, long amountCents,
+                                       Member payer, Map<Member, Long> sharesCents) {
         // Expense's constructor checks that the shares add up, before anything is stored.
-        Expense expense = new Expense(description, amountCents, payer, SplitType.CUSTOM, sharesCents);
+        return new Expense(description, amountCents, payer, SplitType.CUSTOM, sharesCents);
+    }
+
+    /**
+     * Stores an expense in the group and recalculates balances.
+     *
+     * @param group   the group to add to
+     * @param expense the expense to add
+     * @throws IllegalArgumentException if the payer or anyone with a share is not in the group
+     */
+    public void addExpense(Group group, Expense expense) {
         group.addExpense(expense);
         recalculateBalances(group);
-        return expense;
+    }
+
+    /**
+     * Replaces the expense at a position with a new one and recalculates balances.
+     *
+     * @param group   the group the expense belongs to
+     * @param index   the position, starting at 0
+     * @param expense the new expense
+     * @throws IllegalArgumentException if the index is out of range or the expense is invalid
+     */
+    public void updateExpense(Group group, int index, Expense expense) {
+        group.replaceExpense(index, expense);
+        recalculateBalances(group);
+    }
+
+    /**
+     * Removes the expense at a position and recalculates balances.
+     *
+     * @param group the group the expense belongs to
+     * @param index the position, starting at 0
+     * @return the removed expense
+     * @throws IllegalArgumentException if the index is out of range
+     */
+    public Expense deleteExpense(Group group, int index) {
+        Expense removed = group.removeExpense(index);
+        recalculateBalances(group);
+        return removed;
     }
 
     /**

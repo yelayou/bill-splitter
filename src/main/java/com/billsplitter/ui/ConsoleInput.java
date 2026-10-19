@@ -75,6 +75,25 @@ public class ConsoleInput {
     }
 
     /**
+     * Asks a yes/no question until the user types y, yes, n or no (any case).
+     *
+     * @param prompt the question, for example "Delete it? (y/n): "
+     * @return {@code true} for yes, {@code false} for no
+     */
+    public boolean readYesNo(String prompt) {
+        while (true) {
+            String text = readLine(prompt).toLowerCase();
+            if (text.equals("y") || text.equals("yes")) {
+                return true;
+            }
+            if (text.equals("n") || text.equals("no")) {
+                return false;
+            }
+            System.out.println("Please enter y or n.");
+        }
+    }
+
+    /**
      * Asks for a dollar amount until the user types a valid one, such as "12" or "12.50".
      *
      * @param prompt the text shown before the cursor

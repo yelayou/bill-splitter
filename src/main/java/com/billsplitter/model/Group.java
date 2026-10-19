@@ -82,6 +82,54 @@ public class Group {
      * @throws IllegalArgumentException if the payer or anyone with a share is not in this group
      */
     public void addExpense(Expense expense) {
+        checkMembersBelong(expense);
+        expenses.add(expense);
+    }
+
+    /**
+     * Replaces the expense at a position with a new one (expenses are immutable,
+     * so "editing" means swapping in a new object).
+     *
+     * @param index   the position, starting at 0
+     * @param expense the new expense
+     * @throws IllegalArgumentException if the index is out of range,
+     *                                  or the payer or anyone with a share is not in this group
+     */
+    public void replaceExpense(int index, Expense expense) {
+        checkIndex(index);
+        checkMembersBelong(expense);
+        expenses.set(index, expense);
+    }
+
+    /**
+     * Removes the expense at a position.
+     *
+     * @param index the position, starting at 0
+     * @return the removed expense
+     * @throws IllegalArgumentException if the index is out of range
+     */
+    public Expense removeExpense(int index) {
+        checkIndex(index);
+        return expenses.remove(index);
+    }
+
+    /**
+     * Throws if the index does not point at an existing expense.
+     *
+     * @param index the position to check
+     */
+    private void checkIndex(int index) {
+        if (index < 0 || index >= expenses.size()) {
+            throw new IllegalArgumentException("No expense at position " + (index + 1) + ".");
+        }
+    }
+
+    /**
+     * Throws if the payer or anyone with a share is not a member of this group.
+     *
+     * @param expense the expense to check
+     */
+    private void checkMembersBelong(Expense expense) {
         // contains() uses equals(); Member doesn't override it, so this checks
         // for the exact same Member object, which is what we want here.
         if (!members.contains(expense.getPayer())) {
@@ -92,7 +140,6 @@ public class Group {
                 throw new IllegalArgumentException(m.getName() + " is not in this group.");
             }
         }
-        expenses.add(expense);
     }
 
     /**

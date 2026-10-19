@@ -123,6 +123,55 @@ class ExpenseServiceTest {
     }
 
     @Test
+    void updateExpenseReplacesItAndRecalculatesBalances() {
+        service.addEqualExpense(group, "Dinner", 9000, alice);
+
+        // Edit: same position, now Bob paid $30 instead.
+        Expense updated = service.createEqualExpense(group, "Dinner", 3000, bob);
+        service.updateExpense(group, 0, updated);
+
+        assertEquals(1, group.getExpenses().size());
+        assertEquals(updated, group.getExpenses().get(0));
+        assertEquals(-1000, alice.getBalanceCents());
+        assertEquals(2000, bob.getBalanceCents());
+        assertEquals(-1000, carol.getBalanceCents());
+    }
+
+    @Test
+    void deleteExpenseRemovesItAndRecalculatesBalances() {
+        service.addEqualExpense(group, "Dinner", 9000, alice);
+        service.addEqualExpense(group, "Taxi", 3000, bob);
+
+        Expense removed = service.deleteExpense(group, 0); // delete "Dinner"
+
+        assertEquals("Dinner", removed.getDescription());
+        assertEquals(1, group.getExpenses().size());
+        // Only the taxi is left: Bob is owed $20, Alice and Carol owe $10 each.
+        assertEquals(-1000, alice.getBalanceCents());
+        assertEquals(2000, bob.getBalanceCents());
+        assertEquals(-1000, carol.getBalanceCents());
+    }
+
+    @Test
+    void deletingLastExpenseResetsBalancesToZero() {
+        service.addEqualExpense(group, "Dinner", 9000, alice);
+
+        service.deleteExpense(group, 0);
+
+        assertTrue(group.getExpenses().isEmpty());
+        assertEquals(0, alice.getBalanceCents());
+        assertEquals(0, bob.getBalanceCents());
+    }
+
+    @Test
+    void deleteWithInvalidIndexThrows() {
+        // Lambda: the code assertThrows runs and expects to fail.
+        // Classic equivalent: a try/catch that calls fail() if no exception is thrown
+        // (written out in full in MoneyFormatterTest.parseThrowsOnInvalidText).
+        assertThrows(IllegalArgumentException.class, () -> service.deleteExpense(group, 0));
+    }
+
+    @Test
     void balancesAlwaysAddUpToZero() {
         service.addEqualExpense(group, "Dinner", 1000, bob);
         service.addEqualExpense(group, "Taxi", 2501, carol);

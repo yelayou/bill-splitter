@@ -49,7 +49,7 @@ public class GroupMenu {
             String choice = input.readLine("Choose an option: ");
             switch (choice) {
                 case "1" -> addExpense();
-                case "2" -> comingSoon("View expenses");
+                case "2" -> viewExpenses();
                 case "3" -> comingSoon("Edit or delete expense");
                 case "4" -> comingSoon("View balances");
                 case "5" -> comingSoon("Settle up");
@@ -206,6 +206,39 @@ public class GroupMenu {
         }
         return result.toString();
         */
+    }
+
+    /**
+     * Prints all expenses as a numbered table: description, payer, amount and split type,
+     * followed by the total spent.
+     */
+    private void viewExpenses() {
+        List<Expense> expenses = group.getExpenses();
+        if (expenses.isEmpty()) {
+            System.out.println("No expenses yet. Add one with option 1.");
+            return;
+        }
+        // Size the text columns to the longest value, so the table lines up.
+        int descWidth = "Description".length();
+        int payerWidth = "Paid by".length();
+        long totalCents = 0;
+        for (Expense e : expenses) {
+            descWidth = Math.max(descWidth, e.getDescription().length());
+            payerWidth = Math.max(payerWidth, e.getPayer().getName().length());
+            totalCents += e.getAmountCents();
+        }
+        // %-Ns = left-aligned text in N characters; %Ns = right-aligned (used for amounts).
+        String row = "%-4s%-" + descWidth + "s  %-" + payerWidth + "s  %12s  %s%n";
+
+        System.out.println();
+        System.out.println("--- Expenses: " + group.getName() + " ---");
+        System.out.printf(row, "#", "Description", "Paid by", "Amount", "Split");
+        for (int i = 0; i < expenses.size(); i++) {
+            Expense e = expenses.get(i);
+            System.out.printf(row, (i + 1) + ".", e.getDescription(), e.getPayer().getName(),
+                    MoneyFormatter.format(e.getAmountCents()), e.getSplitType().getLabel());
+        }
+        System.out.println("Total spent: " + MoneyFormatter.format(totalCents));
     }
 
     /**

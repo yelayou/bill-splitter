@@ -3,9 +3,11 @@ package com.billsplitter.ui;
 import com.billsplitter.model.Expense;
 import com.billsplitter.model.Group;
 import com.billsplitter.model.Member;
+import com.billsplitter.model.SplitType;
 import com.billsplitter.service.ExpenseService;
 import com.billsplitter.util.MoneyFormatter;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -73,22 +75,83 @@ public class GroupMenu {
     }
 
     /**
-     * Asks for the expense details and adds an expense split equally among all members.
+     * Asks for the expense details and split type, then adds the expense.
      */
     private void addExpense() {
         String description = input.readNonBlank("Description: ");
         long amountCents = readPositiveAmount();
         Member payer = readPayer();
+        SplitType splitType = readSplitType();
         // The service has the final say; show its message if it rejects anything.
         try {
-            Expense expense = expenseService.addEqualExpense(group, description, amountCents, payer);
-            System.out.println("Added \"" + expense.getDescription() + "\": "
-                    + MoneyFormatter.format(expense.getAmountCents())
-                    + " paid by " + payer.getName() + ", split " + expense.getSplitType().getLabel().toLowerCase());
-            System.out.println("Shares: " + describeShares(expense.getSharesCents()));
+            // Switch expression on an enum: it returns a value, and the compiler
+            // checks that every SplitType is handled, so no "default" is needed.
+            Expense expense = switch (splitType) {
+                case EQUAL_ALL -> expenseService.addEqualExpense(group, description, amountCents, payer);
+                case CUSTOM -> expenseService.addCustomExpense(group, description, amountCents, payer,
+                        readCustomShares(amountCents));
+            };
+            printAdded(expense);
         } catch (IllegalArgumentException e) {
             System.out.println("Could not add expense: " + e.getMessage());
         }
+    }
+
+    /**
+     * Lists the split types numbered from 1 and asks which one to use.
+     *
+     * @return the chosen split type
+     */
+    private SplitType readSplitType() {
+        // values() returns every constant of the enum, in the order they are declared.
+        SplitType[] types = SplitType.values();
+        System.out.println("How should it be split?");
+        for (int i = 0; i < types.length; i++) {
+            System.out.println((i + 1) + ". " + types[i].getLabel());
+        }
+        int choice = input.readInt("Split type: ", 1, types.length);
+        return types[choice - 1];
+    }
+
+    /**
+     * Asks for each member's share until the shares add up to the total.
+     * The prompt shows how much is still left to assign.
+     *
+     * @param amountCents the expense total in cents
+     * @return each member's share in cents, in member order
+     */
+    private Map<Member, Long> readCustomShares(long amountCents) {
+        while (true) {
+            System.out.println("Enter each member's share (total " + MoneyFormatter.format(amountCents) + "):");
+            Map<Member, Long> shares = new LinkedHashMap<>();
+            long sum = 0;
+            for (Member m : group.getMembers()) {
+                long remaining = amountCents - sum;
+                long share = input.readAmount("  " + m.getName()
+                        + " (" + MoneyFormatter.format(remaining) + " left): $");
+                shares.put(m, share);
+                sum += share;
+            }
+            if (sum == amountCents) {
+                return shares;
+            }
+            // Wrong total: start the whole list again, so the user sees every share fresh.
+            System.out.println("Shares add up to " + MoneyFormatter.format(sum)
+                    + ", but the total is " + MoneyFormatter.format(amountCents) + ". Please try again.");
+        }
+    }
+
+    /**
+     * Prints a summary of an expense that was just added.
+     *
+     * @param expense the new expense
+     */
+    private void printAdded(Expense expense) {
+        System.out.println("Added \"" + expense.getDescription() + "\": "
+                + MoneyFormatter.format(expense.getAmountCents())
+                + " paid by " + expense.getPayer().getName());
+        System.out.println("Split: " + expense.getSplitType().getLabel());
+        System.out.println("Shares: " + describeShares(expense.getSharesCents()));
     }
 
     /**

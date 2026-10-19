@@ -6,7 +6,10 @@ package com.billsplitter.model;
 public enum SplitType {
 
     /** Everyone in the group pays the same share. */
-    EQUAL_ALL("Equally among all");
+    EQUAL_ALL("Equally among all"),
+
+    /** Each member's share is typed in; the shares must add up to the total. */
+    CUSTOM("Custom amounts");
 
     /** Text shown to the user, for example in the expense list. */
     private final String label;

@@ -34,6 +34,27 @@ public class ExpenseService {
     }
 
     /**
+     * Adds an expense with a custom share for each member,
+     * then recalculates every member's balance.
+     *
+     * @param group       the group the expense belongs to
+     * @param description what the money was spent on
+     * @param amountCents the total in cents; must be more than 0
+     * @param payer       the member who paid
+     * @param sharesCents each member's share in cents; must add up to {@code amountCents}
+     * @return the new expense
+     * @throws IllegalArgumentException if any value is invalid or the shares don't add up
+     */
+    public Expense addCustomExpense(Group group, String description, long amountCents,
+                                    Member payer, Map<Member, Long> sharesCents) {
+        // Expense's constructor checks that the shares add up, before anything is stored.
+        Expense expense = new Expense(description, amountCents, payer, SplitType.CUSTOM, sharesCents);
+        group.addExpense(expense);
+        recalculateBalances(group);
+        return expense;
+    }
+
+    /**
      * Divides an amount equally. Leftover cents (when the amount doesn't divide evenly)
      * go to the payer's share.
      * <p>

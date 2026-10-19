@@ -7,10 +7,13 @@ import com.billsplitter.model.SplitType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link ExpenseService}: equal splits and balance calculation.
@@ -69,6 +72,54 @@ class ExpenseServiceTest {
         assertEquals(6000, alice.getBalanceCents());
         assertEquals(-3000, bob.getBalanceCents());
         assertEquals(-3000, carol.getBalanceCents());
+    }
+
+    @Test
+    void addCustomExpenseStoresSharesAndUpdatesBalances() {
+        // Carol pays $50: Alice owes $10, Bob owes $25, Carol's own share is $15.
+        Map<Member, Long> shares = new LinkedHashMap<>();
+        shares.put(alice, 1000L);
+        shares.put(bob, 2500L);
+        shares.put(carol, 1500L);
+
+        Expense expense = service.addCustomExpense(group, "Groceries", 5000, carol, shares);
+
+        assertEquals(SplitType.CUSTOM, expense.getSplitType());
+        assertEquals(2500, expense.getSharesCents().get(bob));
+        assertEquals(-1000, alice.getBalanceCents());
+        assertEquals(-2500, bob.getBalanceCents());
+        assertEquals(3500, carol.getBalanceCents()); // paid 5000, own share 1500
+    }
+
+    @Test
+    void addCustomExpenseRejectsWrongTotalAndStoresNothing() {
+        Map<Member, Long> shares = new LinkedHashMap<>();
+        shares.put(alice, 1000L);
+        shares.put(bob, 1000L);
+        shares.put(carol, 1000L);
+
+        // Lambda: the code assertThrows runs and expects to fail.
+        // Classic equivalent: a try/catch that calls fail() if no exception is thrown
+        // (written out in full in MoneyFormatterTest.parseThrowsOnInvalidText).
+        assertThrows(IllegalArgumentException.class,
+                () -> service.addCustomExpense(group, "Groceries", 5000, carol, shares));
+        assertTrue(group.getExpenses().isEmpty());
+        assertEquals(0, carol.getBalanceCents());
+    }
+
+    @Test
+    void customShareOfZeroIsAllowed() {
+        // Alice pays $20 for Bob only: Alice's and Carol's shares are $0.
+        Map<Member, Long> shares = new LinkedHashMap<>();
+        shares.put(alice, 0L);
+        shares.put(bob, 2000L);
+        shares.put(carol, 0L);
+
+        service.addCustomExpense(group, "Bob's ticket", 2000, alice, shares);
+
+        assertEquals(2000, alice.getBalanceCents());
+        assertEquals(-2000, bob.getBalanceCents());
+        assertEquals(0, carol.getBalanceCents());
     }
 
     @Test

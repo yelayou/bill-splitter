@@ -51,7 +51,7 @@ public class GroupMenu {
                 case "1" -> addExpense();
                 case "2" -> viewExpenses();
                 case "3" -> editOrDeleteExpense();
-                case "4" -> comingSoon("View balances");
+                case "4" -> viewBalances();
                 case "5" -> comingSoon("Settle up");
                 case "0" -> running = false;
                 default -> System.out.println("Invalid option \"" + choice + "\". Please enter a number from 0 to 5.");
@@ -303,6 +303,47 @@ public class GroupMenu {
                     MoneyFormatter.format(e.getAmountCents()), e.getSplitType().getLabel());
         }
         System.out.println("Total spent: " + MoneyFormatter.format(totalCents));
+    }
+
+    /**
+     * Prints each member's net balance: positive = is owed money, negative = owes money.
+     * Balances are already up to date: the service recalculates them after every change.
+     */
+    private void viewBalances() {
+        if (group.getExpenses().isEmpty()) {
+            System.out.println("No expenses yet, so everyone is settled.");
+            return;
+        }
+        List<Member> members = group.getMembers();
+        int nameWidth = "Member".length(); // Size the name column to the longest member name, so the table lines up.
+        for (Member m : members) {
+            nameWidth = Math.max(nameWidth, m.getName().length());
+        }
+        String row = "%-" + nameWidth + "s  %12s  %s%n"; // %-Ns = left-aligned text in N characters; %Ns = right-aligned (used for amounts).
+
+        System.out.println();
+        System.out.println("--- Balances: " + group.getName() + " ---");
+        System.out.printf(row, "Member", "Balance", "");
+        for (Member m : members) {
+            long cents = m.getBalanceCents();
+            System.out.printf(row, m.getName(), MoneyFormatter.format(cents), describeBalance(cents));
+        }
+    }
+
+    /**
+     * Explains a balance in words, so the sign doesn't have to be decoded.
+     *
+     * @param cents the balance in cents
+     * @return "is owed", "owes" or "settled"
+     */
+    private String describeBalance(long cents) {
+        if (cents > 0) {
+            return "is owed";
+        }
+        if (cents < 0) {
+            return "owes";
+        }
+        return "settled";
     }
 
     /**

@@ -3,8 +3,10 @@ package com.billsplitter.ui;
 import com.billsplitter.model.Expense;
 import com.billsplitter.model.Group;
 import com.billsplitter.model.Member;
+import com.billsplitter.model.Settlement;
 import com.billsplitter.model.SplitType;
 import com.billsplitter.service.ExpenseService;
+import com.billsplitter.service.SettlementService;
 import com.billsplitter.util.MoneyFormatter;
 
 import java.util.LinkedHashMap;
@@ -26,17 +28,23 @@ public class GroupMenu {
     /** Adds expenses and keeps balances up to date. */
     private final ExpenseService expenseService;
 
+    /** Works out the payments that settle the group. */
+    private final SettlementService settlementService;
+
     /**
      * Creates the menu for one group.
      *
-     * @param input          the console input shared by all menus
-     * @param group          the group to work on
-     * @param expenseService the service that adds expenses
+     * @param input             the console input shared by all menus
+     * @param group             the group to work on
+     * @param expenseService    the service that adds expenses
+     * @param settlementService the service that suggests settlement payments
      */
-    public GroupMenu(ConsoleInput input, Group group, ExpenseService expenseService) {
+    public GroupMenu(ConsoleInput input, Group group, ExpenseService expenseService,
+                     SettlementService settlementService) {
         this.input = input;
         this.group = group;
         this.expenseService = expenseService;
+        this.settlementService = settlementService;
     }
 
     /**
@@ -52,7 +60,7 @@ public class GroupMenu {
                 case "2" -> viewExpenses();
                 case "3" -> editOrDeleteExpense();
                 case "4" -> viewBalances();
-                case "5" -> comingSoon("Settle up");
+                case "5" -> settleUp();
                 case "0" -> running = false;
                 default -> System.out.println("Invalid option \"" + choice + "\". Please enter a number from 0 to 5.");
             }
@@ -347,11 +355,27 @@ public class GroupMenu {
     }
 
     /**
-     * Placeholder for features built in later steps.
-     *
-     * @param feature the feature name to show
+     * Prints the settlement report: the fewest payments that bring every balance to $0.
+     * This only suggests payments; balances are not changed.
      */
-    private void comingSoon(String feature) {
-        System.out.println(feature + ": coming soon.");
+    private void settleUp() {
+        if (group.getExpenses().isEmpty()) {
+            System.out.println("No expenses yet, so everyone is settled.");
+            return;
+        }
+        List<Settlement> settlements = settlementService.settle(group);
+        System.out.println();
+        System.out.println("--- Settle up: " + group.getName() + " ---");
+        if (settlements.isEmpty()) {
+            System.out.println("Everyone is already settled. No payments needed.");
+            return;
+        }
+        for (Settlement s : settlements) {
+            // Record getters have no "get" prefix: from(), to(), amountCents().
+            System.out.println(s.from().getName() + " pays " + s.to().getName()
+                    + " " + MoneyFormatter.format(s.amountCents()));
+        }
+        int count = settlements.size();
+        System.out.println(count + (count == 1 ? " payment settles" : " payments settle") + " all balances.");
     }
 }

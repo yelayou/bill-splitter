@@ -3,6 +3,7 @@ package com.billsplitter.ui;
 import com.billsplitter.model.Group;
 import com.billsplitter.service.ExpenseService;
 import com.billsplitter.service.GroupService;
+import com.billsplitter.service.SettlementService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,17 +22,23 @@ public class MainMenu {
     /** Passed on to each group menu, for adding expenses. */
     private final ExpenseService expenseService;
 
+    /** Passed on to each group menu, for settling up. */
+    private final SettlementService settlementService;
+
     /**
      * Creates the main menu.
      *
      * @param input          the console input shared by all menus
      * @param groupService   the service that holds all groups
-     * @param expenseService the service that adds expenses
+     * @param expenseService    the service that adds expenses
+     * @param settlementService the service that suggests settlement payments
      */
-    public MainMenu(ConsoleInput input, GroupService groupService, ExpenseService expenseService) {
+    public MainMenu(ConsoleInput input, GroupService groupService, ExpenseService expenseService,
+                    SettlementService settlementService) {
         this.input = input;
         this.groupService = groupService;
         this.expenseService = expenseService;
+        this.settlementService = settlementService;
     }
 
     /**
@@ -157,7 +164,7 @@ public class MainMenu {
         // The menu numbers groups from 1, but the list index starts at 0.
         Group group = groups.get(choice - 1);
         // Created here, not injected: which group to open is only known at this point.
-        new GroupMenu(input, group, expenseService).run();
+        new GroupMenu(input, group, expenseService, settlementService).run();
     }
 
     /**

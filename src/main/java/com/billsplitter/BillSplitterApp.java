@@ -2,6 +2,7 @@ package com.billsplitter;
 
 import com.billsplitter.service.ExpenseService;
 import com.billsplitter.service.GroupService;
+import com.billsplitter.service.SettlementService;
 import com.billsplitter.ui.ConsoleInput;
 import com.billsplitter.ui.MainMenu;
 
@@ -23,7 +24,8 @@ public class BillSplitterApp {
         // try-with-resources closes it automatically when the app ends.
         try (Scanner scanner = new Scanner(System.in)) {
             // Build the objects here and pass them in ("wiring"); the menus never create their own.
-            MainMenu mainMenu = new MainMenu(new ConsoleInput(scanner), new GroupService(), new ExpenseService());
+            MainMenu mainMenu = new MainMenu(new ConsoleInput(scanner), new GroupService(),
+                    new ExpenseService(), new SettlementService());
             mainMenu.run();
         } catch (IllegalStateException e) {
             // Input stream closed (for example Ctrl+D): exit cleanly instead of showing a stack trace.

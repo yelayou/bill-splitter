@@ -22,7 +22,7 @@ class ExpenseTest {
         // Classic equivalent: a try/catch that calls fail() if no exception is thrown
         // (written out in full in MoneyFormatterTest.parseThrowsOnInvalidText).
         assertThrows(IllegalArgumentException.class,
-                () -> new Expense("Lunch", 1000, alice, SplitType.EQUAL_ALL, shares));
+                () -> new Expense("Lunch", 1000, alice, new EqualSplit(), shares));
     }
 
     @Test
@@ -33,7 +33,7 @@ class ExpenseTest {
         // Classic equivalent: a try/catch that calls fail() if no exception is thrown
         // (written out in full in MoneyFormatterTest.parseThrowsOnInvalidText).
         assertThrows(IllegalArgumentException.class,
-                () -> new Expense("Lunch", 0, alice, SplitType.EQUAL_ALL, shares));
+                () -> new Expense("Lunch", 0, alice, new EqualSplit(), shares));
     }
 
     @Test
@@ -44,6 +44,6 @@ class ExpenseTest {
         // Classic equivalent: a try/catch that calls fail() if no exception is thrown
         // (written out in full in MoneyFormatterTest.parseThrowsOnInvalidText).
         assertThrows(IllegalArgumentException.class,
-                () -> new Expense("  ", 1000, alice, SplitType.EQUAL_ALL, shares));
+                () -> new Expense("  ", 1000, alice, new EqualSplit(), shares));
     }
 }

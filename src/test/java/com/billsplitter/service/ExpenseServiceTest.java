@@ -1,9 +1,10 @@
 package com.billsplitter.service;
 
+import com.billsplitter.model.CustomSplit;
+import com.billsplitter.model.EqualSplit;
 import com.billsplitter.model.Expense;
 import com.billsplitter.model.Group;
 import com.billsplitter.model.Member;
-import com.billsplitter.model.SplitType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -12,11 +13,12 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for {@link ExpenseService}: equal splits and balance calculation.
+ * Tests for {@link ExpenseService}: adding, editing and deleting expenses, and balance calculation.
  */
 class ExpenseServiceTest {
 
@@ -37,37 +39,18 @@ class ExpenseServiceTest {
     }
 
     @Test
-    void splitEquallyDividesEvenAmountExactly() {
-        Map<Member, Long> shares = service.splitEqually(9000, group.getMembers(), alice);
-
-        assertEquals(3000, shares.get(alice));
-        assertEquals(3000, shares.get(bob));
-        assertEquals(3000, shares.get(carol));
-    }
-
-    @Test
-    void splitEquallyGivesLeftoverCentsToPayer() {
-        // $10.00 / 3 = 333 cents each, 1 cent left over -> payer (Bob) gets 334.
-        Map<Member, Long> shares = service.splitEqually(1000, group.getMembers(), bob);
-
-        assertEquals(333, shares.get(alice));
-        assertEquals(334, shares.get(bob));
-        assertEquals(333, shares.get(carol));
-    }
-
-    @Test
-    void addEqualExpenseStoresExpenseWithEqualSplitType() {
-        Expense expense = service.addEqualExpense(group, "Dinner", 9000, alice);
+    void addExpenseKeepsTheChosenStrategy() {
+        Expense expense = service.addExpense(group, "Dinner", 9000, alice, new EqualSplit());
 
         assertEquals(1, group.getExpenses().size());
-        assertEquals(SplitType.EQUAL_ALL, expense.getSplitType());
+        assertInstanceOf(EqualSplit.class, expense.getSplitStrategy());
         assertEquals(alice, expense.getPayer());
     }
 
     @Test
-    void addEqualExpenseUpdatesBalances() {
+    void equalExpenseUpdatesBalances() {
         // Alice pays $90 for three people: she is owed $60, Bob and Carol owe $30 each.
-        service.addEqualExpense(group, "Dinner", 9000, alice);
+        service.addExpense(group, "Dinner", 9000, alice, new EqualSplit());
 
         assertEquals(6000, alice.getBalanceCents());
         assertEquals(-3000, bob.getBalanceCents());
@@ -75,16 +58,16 @@ class ExpenseServiceTest {
     }
 
     @Test
-    void addCustomExpenseStoresSharesAndUpdatesBalances() {
+    void customExpenseStoresSharesAndUpdatesBalances() {
         // Carol pays $50: Alice owes $10, Bob owes $25, Carol's own share is $15.
         Map<Member, Long> shares = new LinkedHashMap<>();
         shares.put(alice, 1000L);
         shares.put(bob, 2500L);
         shares.put(carol, 1500L);
 
-        Expense expense = service.addCustomExpense(group, "Groceries", 5000, carol, shares);
+        Expense expense = service.addExpense(group, "Groceries", 5000, carol, new CustomSplit(shares));
 
-        assertEquals(SplitType.CUSTOM, expense.getSplitType());
+        assertInstanceOf(CustomSplit.class, expense.getSplitStrategy());
         assertEquals(2500, expense.getSharesCents().get(bob));
         assertEquals(-1000, alice.getBalanceCents());
         assertEquals(-2500, bob.getBalanceCents());
@@ -92,7 +75,7 @@ class ExpenseServiceTest {
     }
 
     @Test
-    void addCustomExpenseRejectsWrongTotalAndStoresNothing() {
+    void customExpenseRejectsWrongTotalAndStoresNothing() {
         Map<Member, Long> shares = new LinkedHashMap<>();
         shares.put(alice, 1000L);
         shares.put(bob, 1000L);
@@ -102,7 +85,7 @@ class ExpenseServiceTest {
         // Classic equivalent: a try/catch that calls fail() if no exception is thrown
         // (written out in full in MoneyFormatterTest.parseThrowsOnInvalidText).
         assertThrows(IllegalArgumentException.class,
-                () -> service.addCustomExpense(group, "Groceries", 5000, carol, shares));
+                () -> service.addExpense(group, "Groceries", 5000, carol, new CustomSplit(shares)));
         assertTrue(group.getExpenses().isEmpty());
         assertEquals(0, carol.getBalanceCents());
     }
@@ -115,7 +98,7 @@ class ExpenseServiceTest {
         shares.put(bob, 2000L);
         shares.put(carol, 0L);
 
-        service.addCustomExpense(group, "Bob's ticket", 2000, alice, shares);
+        service.addExpense(group, "Bob's ticket", 2000, alice, new CustomSplit(shares));
 
         assertEquals(2000, alice.getBalanceCents());
         assertEquals(-2000, bob.getBalanceCents());
@@ -124,10 +107,10 @@ class ExpenseServiceTest {
 
     @Test
     void updateExpenseReplacesItAndRecalculatesBalances() {
-        service.addEqualExpense(group, "Dinner", 9000, alice);
+        service.addExpense(group, "Dinner", 9000, alice, new EqualSplit());
 
         // Edit: same position, now Bob paid $30 instead.
-        Expense updated = service.createEqualExpense(group, "Dinner", 3000, bob);
+        Expense updated = service.createExpense(group, "Dinner", 3000, bob, new EqualSplit());
         service.updateExpense(group, 0, updated);
 
         assertEquals(1, group.getExpenses().size());
@@ -139,8 +122,8 @@ class ExpenseServiceTest {
 
     @Test
     void deleteExpenseRemovesItAndRecalculatesBalances() {
-        service.addEqualExpense(group, "Dinner", 9000, alice);
-        service.addEqualExpense(group, "Taxi", 3000, bob);
+        service.addExpense(group, "Dinner", 9000, alice, new EqualSplit());
+        service.addExpense(group, "Taxi", 3000, bob, new EqualSplit());
 
         Expense removed = service.deleteExpense(group, 0); // delete "Dinner"
 
@@ -154,7 +137,7 @@ class ExpenseServiceTest {
 
     @Test
     void deletingLastExpenseResetsBalancesToZero() {
-        service.addEqualExpense(group, "Dinner", 9000, alice);
+        service.addExpense(group, "Dinner", 9000, alice, new EqualSplit());
 
         service.deleteExpense(group, 0);
 
@@ -173,8 +156,8 @@ class ExpenseServiceTest {
 
     @Test
     void balancesAlwaysAddUpToZero() {
-        service.addEqualExpense(group, "Dinner", 1000, bob);
-        service.addEqualExpense(group, "Taxi", 2501, carol);
+        service.addExpense(group, "Dinner", 1000, bob, new EqualSplit());
+        service.addExpense(group, "Taxi", 2501, carol, new EqualSplit());
 
         long total = alice.getBalanceCents() + bob.getBalanceCents() + carol.getBalanceCents();
         assertEquals(0, total);

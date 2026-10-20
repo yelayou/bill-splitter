@@ -21,8 +21,8 @@ public class Expense {
     /** The member who paid the whole amount. */
     private final Member payer;
 
-    /** How the amount was divided. */
-    private final SplitType splitType;
+    /** How the amount was divided. Stored as the interface type, so any strategy fits. */
+    private final SplitStrategy splitStrategy;
 
     /** How much each member owes for this expense, in cents. Adds up to {@code amountCents}. */
     private final Map<Member, Long> sharesCents;
@@ -30,29 +30,29 @@ public class Expense {
     /**
      * Creates an expense.
      *
-     * @param description what the money was spent on
-     * @param amountCents the total in cents; must be more than 0
-     * @param payer       the member who paid
-     * @param splitType   how the amount was divided
-     * @param sharesCents each member's share in cents; must add up to {@code amountCents}
+     * @param description   what the money was spent on
+     * @param amountCents   the total in cents; must be more than 0
+     * @param payer         the member who paid
+     * @param splitStrategy how the amount was divided
+     * @param sharesCents   each member's share in cents; must add up to {@code amountCents}
      * @throws IllegalArgumentException if any value is missing or invalid
      */
     public Expense(String description, long amountCents, Member payer,
-                   SplitType splitType, Map<Member, Long> sharesCents) {
+                   SplitStrategy splitStrategy, Map<Member, Long> sharesCents) {
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("Description cannot be empty.");
         }
         if (amountCents <= 0) {
             throw new IllegalArgumentException("Amount must be more than $0.00.");
         }
-        if (payer == null || splitType == null || sharesCents == null || sharesCents.isEmpty()) {
+        if (payer == null || splitStrategy == null || sharesCents == null || sharesCents.isEmpty()) {
             throw new IllegalArgumentException("Payer, split type and shares are required.");
         }
         checkShares(amountCents, sharesCents);
         this.description = description.trim();
         this.amountCents = amountCents;
         this.payer = payer;
-        this.splitType = splitType;
+        this.splitStrategy = splitStrategy;
         // Copy into a LinkedHashMap to keep the members' order, then wrap it read-only.
         this.sharesCents = Collections.unmodifiableMap(new LinkedHashMap<>(sharesCents));
     }
@@ -87,10 +87,10 @@ public class Expense {
     /**
      * Returns how the amount was divided.
      *
-     * @return the split type
+     * @return the split strategy
      */
-    public SplitType getSplitType() {
-        return splitType;
+    public SplitStrategy getSplitStrategy() {
+        return splitStrategy;
     }
 
     /**

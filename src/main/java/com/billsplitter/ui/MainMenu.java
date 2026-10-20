@@ -80,7 +80,10 @@ public class MainMenu {
             System.out.println("You already have " + GroupService.MAX_GROUPS + " groups, the maximum.");
             return;
         }
+        // Ask for the name and members.
         String groupName = readNewGroupName();
+
+        // Ask for the number of members, then their names.
         int count = input.readInt(
                 "How many members (" + Group.MIN_MEMBERS + "-" + Group.MAX_MEMBERS + ")? ",
                 Group.MIN_MEMBERS, Group.MAX_MEMBERS);

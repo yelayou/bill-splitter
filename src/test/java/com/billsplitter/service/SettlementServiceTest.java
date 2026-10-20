@@ -1,5 +1,6 @@
 package com.billsplitter.service;
 
+import com.billsplitter.model.EqualSplit;
 import com.billsplitter.model.Group;
 import com.billsplitter.model.Member;
 import com.billsplitter.model.Settlement;
@@ -73,9 +74,9 @@ class SettlementServiceTest {
     void paymentsBringEveryBalanceToZero() {
         // Realistic balances from several expenses.
         ExpenseService expenseService = new ExpenseService();
-        expenseService.addEqualExpense(group, "Cabin", 100001, alice);
-        expenseService.addEqualExpense(group, "Ski passes", 34567, bob);
-        expenseService.addEqualExpense(group, "Groceries", 9999, carol);
+        expenseService.addExpense(group, "Cabin", 100001, alice, new EqualSplit());
+        expenseService.addExpense(group, "Ski passes", 34567, bob, new EqualSplit());
+        expenseService.addExpense(group, "Groceries", 9999, carol, new EqualSplit());
 
         List<Settlement> settlements = service.settle(group);
 

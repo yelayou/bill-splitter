@@ -41,7 +41,7 @@ mvn test
 ```
 src/main/java/com/billsplitter/
 ├── BillSplitterApp.java   // entry point
-├── model/                 // Member, Group, Expense, SplitType, Settlement
+├── model/                 // Member, Group, Expense, Settlement, SplitStrategy
 ├── service/               // group, expense and settlement logic
 ├── ui/                    // console menus and input
 └── util/                  // money formatting

@@ -1,10 +1,12 @@
 package com.billsplitter.ui;
 
+import com.billsplitter.model.CustomSplit;
+import com.billsplitter.model.EqualSplit;
 import com.billsplitter.model.Expense;
 import com.billsplitter.model.Group;
 import com.billsplitter.model.Member;
 import com.billsplitter.model.Settlement;
-import com.billsplitter.model.SplitType;
+import com.billsplitter.model.SplitStrategy;
 import com.billsplitter.service.ExpenseService;
 import com.billsplitter.service.SettlementService;
 import com.billsplitter.util.MoneyFormatter;
@@ -107,14 +109,9 @@ public class GroupMenu {
         String description = input.readNonBlank("Description: ");
         long amountCents = readPositiveAmount();
         Member payer = readPayer();
-        SplitType splitType = readSplitType();
-        // Switch expression on an enum: it returns a value, and the compiler
-        // checks that every SplitType is handled, so no "default" is needed.
-        return switch (splitType) {
-            case EQUAL_ALL -> expenseService.createEqualExpense(group, description, amountCents, payer);
-            case CUSTOM -> expenseService.createCustomExpense(description, amountCents, payer,
-                    readCustomShares(amountCents));
-        };
+        SplitStrategy splitStrategy = readSplitStrategy(amountCents);
+        // The service only sees the SplitStrategy interface, whichever split was chosen.
+        return expenseService.createExpense(group, description, amountCents, payer, splitStrategy);
     }
 
     /**
@@ -159,19 +156,24 @@ public class GroupMenu {
     }
 
     /**
-     * Lists the split types numbered from 1 and asks which one to use.
+     * Asks how to split the expense and creates the matching strategy.
+     * This is the only place in the app that knows the concrete strategy classes:
+     * everything after it works with the {@link SplitStrategy} interface.
      *
-     * @return the chosen split type
+     * @param amountCents the expense total, needed to ask for custom shares
+     * @return the chosen split strategy
      */
-    private SplitType readSplitType() {
-        // values() returns every constant of the enum, in the order they are declared.
-        SplitType[] types = SplitType.values();
+    private SplitStrategy readSplitStrategy(long amountCents) {
         System.out.println("How should it be split?");
-        for (int i = 0; i < types.length; i++) {
-            System.out.println((i + 1) + ". " + types[i].getLabel());
-        }
-        int choice = input.readInt("Split type: ", 1, types.length);
-        return types[choice - 1];
+        System.out.println("1. " + EqualSplit.LABEL);
+        System.out.println("2. " + CustomSplit.LABEL);
+        int choice = input.readInt("Split type: ", 1, 2);
+        return switch (choice) {
+            case 1 -> new EqualSplit(); // No state: EqualSplit always splits evenly, so the constructor takes no arguments.
+            case 2 -> new CustomSplit(readCustomShares(amountCents));   // CustomSplit needs the shares to be given to the constructor, so readCustomShares() asks for them.
+            // readInt only returns 1 or 2, so this line never runs; the compiler needs it for an int switch.
+            default -> throw new IllegalStateException("Unexpected split choice: " + choice);
+        };
     }
 
     /**
@@ -184,7 +186,7 @@ public class GroupMenu {
     private Map<Member, Long> readCustomShares(long amountCents) {
         while (true) {
             System.out.println("Enter each member's share (total " + MoneyFormatter.format(amountCents) + "):");
-            Map<Member, Long> shares = new LinkedHashMap<>();
+            Map<Member, Long> shares = new LinkedHashMap<>(); // Keep the member order the same as the group.
             long sum = 0;
             for (Member m : group.getMembers()) {
                 long remaining = amountCents - sum;
@@ -193,9 +195,11 @@ public class GroupMenu {
                 shares.put(m, share);
                 sum += share;
             }
+            // Check the total after all shares are entered.
             if (sum == amountCents) {
                 return shares;
             }
+
             // Wrong total: start the whole list again, so the user sees every share fresh.
             System.out.println("Shares add up to " + MoneyFormatter.format(sum)
                     + ", but the total is " + MoneyFormatter.format(amountCents) + ". Please try again.");
@@ -212,7 +216,8 @@ public class GroupMenu {
         System.out.println(action + " \"" + expense.getDescription() + "\": "
                 + MoneyFormatter.format(expense.getAmountCents())
                 + " paid by " + expense.getPayer().getName());
-        System.out.println("Split: " + expense.getSplitType().getLabel());
+        // Polymorphism: getLabel() runs EqualSplit's or CustomSplit's version, decided at runtime.
+        System.out.println("Split: " + expense.getSplitStrategy().getLabel());
         System.out.println("Shares: " + describeShares(expense.getSharesCents()));
     }
 
@@ -308,7 +313,7 @@ public class GroupMenu {
         for (int i = 0; i < expenses.size(); i++) {
             Expense e = expenses.get(i);
             System.out.printf(row, (i + 1) + ".", e.getDescription(), e.getPayer().getName(),
-                    MoneyFormatter.format(e.getAmountCents()), e.getSplitType().getLabel());
+                    MoneyFormatter.format(e.getAmountCents()), e.getSplitStrategy().getLabel());
         }
         System.out.println("Total spent: " + MoneyFormatter.format(totalCents));
     }

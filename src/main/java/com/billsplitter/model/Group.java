@@ -42,10 +42,11 @@ public class Group {
             throw new IllegalArgumentException(
                     "A group needs " + MIN_MEMBERS + " to " + MAX_MEMBERS + " members.");
         }
-        checkUniqueNames(members);
+        checkUniqueNames(members);  // Throws if two members share a name (ignoring case).
+
+        //Final fields must be assigned after all checks pass.
         this.name = name.trim();
-        // Defensive copy: later changes to the caller's list cannot change this group.
-        this.members = new ArrayList<>(members);
+        this.members = new ArrayList<>(members);   // Defensive copy: later changes to the caller's list cannot change this group.
     }
 
     /**

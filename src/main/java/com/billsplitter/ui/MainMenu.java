@@ -94,7 +94,7 @@ public class MainMenu {
         try {
             Group group = groupService.createGroup(groupName, memberNames);
             System.out.println("Group \"" + group.getName() + "\" created with "
-                    + group.getMembers().size() + " members: " + MenuText.joinNames(group.getMembers()));
+                    + group.getMembers().size() + " members: " + JoinText.joinNames(group.getMembers()));
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println("Could not create group: " + e.getMessage());
         }
@@ -154,20 +154,23 @@ public class MainMenu {
      * Lists the groups, lets the user pick one, and opens its group menu.
      */
     private void openGroup() {
+        // Get the groups from the service, not from the menu: the service is the source of truth.
         List<Group> groups = groupService.getGroups();
         if (groups.isEmpty()) {
             System.out.println("No groups yet. Create one first (option 1).");
             return;
         }
+        // Print the groups and ask the user to pick one. 0 means "Back" to the main menu.
         printGroups(groups);
-        int choice = input.readInt("Choose a group: ", 0, groups.size());
+        int choice = input.readInt("Choose a group: ", 0, groups.size());   // 0 = Back, 1..groups.size() = the groups
         if (choice == 0) {
-            return;
+            return; // Back to the main menu
         }
         // The menu numbers groups from 1, but the list index starts at 0.
         Group group = groups.get(choice - 1);
-        // Created here, not injected: which group to open is only known at this point.
-        new GroupMenu(input, group, expenseService, settlementService).run();
+
+        // Created here so each group menu has its own instance, but they all share the same input and services.
+        new GroupMenu(input, group, expenseService, settlementService).run();   //Construct and run the group menu for the chosen group
     }
 
     /**

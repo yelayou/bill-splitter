@@ -1,14 +1,14 @@
 package com.billsplitter.ui;
 
-import com.billsplitter.model.CustomSplit;
-import com.billsplitter.model.EqualSplit;
-import com.billsplitter.model.Expense;
-import com.billsplitter.model.Group;
-import com.billsplitter.model.Member;
-import com.billsplitter.model.Settlement;
-import com.billsplitter.model.SplitStrategy;
-import com.billsplitter.service.ExpenseService;
-import com.billsplitter.service.SettlementService;
+import com.billsplitter.model.*;
+//import com.billsplitter.model.EqualSplit;
+//import com.billsplitter.model.Expense;
+//import com.billsplitter.model.Group;
+//import com.billsplitter.model.Member;
+//import com.billsplitter.model.Settlement;
+//import com.billsplitter.model.SplitStrategy;
+import com.billsplitter.service.*;
+//import com.billsplitter.service.SettlementService;
 import com.billsplitter.util.MoneyFormatter;
 
 import java.util.LinkedHashMap;
@@ -75,7 +75,7 @@ public class GroupMenu {
     private void printOptions() {
         System.out.println();
         System.out.println("--- Group: " + group.getName() + " ---");
-        System.out.println("Members: " + MenuText.joinNames(group.getMembers()));
+        System.out.println("Members: " + JoinText.joinNames(group.getMembers()));
         System.out.println("1. Add expense");
         System.out.println("2. View expenses");
         System.out.println("3. Edit or delete expense");
@@ -92,7 +92,7 @@ public class GroupMenu {
         try {
             Expense expense = readExpense();
             expenseService.addExpense(group, expense);
-            printExpense("Added", expense);
+            printExpense("Added", expense);     // Show a summary of the new expense
         } catch (IllegalArgumentException e) {
             System.out.println("Could not add expense: " + e.getMessage());
         }
@@ -109,7 +109,10 @@ public class GroupMenu {
         String description = input.readNonBlank("Description: ");
         long amountCents = readPositiveAmount();
         Member payer = readPayer();
+
+        // Ask for the split type and create the appropriate split strategy.
         SplitStrategy splitStrategy = readSplitStrategy(amountCents);
+
         // The service only sees the SplitStrategy interface, whichever split was chosen.
         return expenseService.createExpense(group, description, amountCents, payer, splitStrategy);
     }
@@ -168,9 +171,17 @@ public class GroupMenu {
         System.out.println("1. " + EqualSplit.LABEL);
         System.out.println("2. " + CustomSplit.LABEL);
         int choice = input.readInt("Split type: ", 1, 2);
+
+        /* The switch expression returns a SplitStrategy, which is either an EqualSplit or a CustomSplit.
+         * The service only sees the SplitStrategy interface, so it does not know which concrete class was chosen.
+         * This is polymorphism: the service can call getLabel() and split() on the interface,
+         * and the correct version runs depending on the actual class of the object at runtime.
+         */
         return switch (choice) {
-            case 1 -> new EqualSplit(); // No state: EqualSplit always splits evenly, so the constructor takes no arguments.
-            case 2 -> new CustomSplit(readCustomShares(amountCents));   // CustomSplit needs the shares to be given to the constructor, so readCustomShares() asks for them.
+            // No state: EqualSplit always splits evenly, so the constructor takes no arguments.
+            case 1 -> new EqualSplit();
+            // CustomSplit needs the shares to be given to the constructor, so readCustomShares() asks for them.
+            case 2 -> new CustomSplit(readCustomShares(amountCents));
             // readInt only returns 1 or 2, so this line never runs; the compiler needs it for an int switch.
             default -> throw new IllegalStateException("Unexpected split choice: " + choice);
         };

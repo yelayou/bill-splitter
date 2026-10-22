@@ -51,8 +51,7 @@ public class ExpenseService {
             throw new IllegalArgumentException("A split type is required.");
         }
 
-        // Polymorphism: Java calls EqualSplit's or CustomSplit's split(), depending on
-        // which object was passed in at runtime.
+        // Polymorphism: Java calls EqualSplit's or CustomSplit's split(), depending on which object was passed in at runtime.
         Map<Member, Long> shares = splitStrategy.split(amountCents, group.getMembers(), payer);
 
         // Expense's constructor checks the shares again, before anything is stored.
@@ -68,7 +67,7 @@ public class ExpenseService {
      */
     public void addExpense(Group group, Expense expense) {
         group.addExpense(expense);
-        recalculateBalances(group);
+        recalculateBalances(group); // Recalculate balances after adding the expense
     }
 
     /**
@@ -110,12 +109,22 @@ public class ExpenseService {
         for (Member m : group.getMembers()) {
             m.resetBalance();
         }
+        /*
+         * For each expense, the payer is credited the full amount, and each member is debited their share.
+         * A payer who also has a share ends up with: amount - own share.
+         */
         for (Expense expense : group.getExpenses()) {
             expense.getPayer().adjustBalance(expense.getAmountCents());
+
             // entrySet() gives each key-value pair: the member and their share.
             for (Map.Entry<Member, Long> entry : expense.getSharesCents().entrySet()) {
-                entry.getKey().adjustBalance(-entry.getValue());
+                entry.getKey().adjustBalance(-entry.getValue());    // Subtract the share from the member's balance
             }
+            //Classic for-loop version:
+            //for (Member m : group.getMembers()) {
+            //    long share = expense.getSharesCents().get(m);
+            //    m.adjustBalance(-share);
+            //}
         }
     }
 }

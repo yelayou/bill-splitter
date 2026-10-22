@@ -17,7 +17,7 @@ public class GroupService {
     public static final int MAX_GROUPS = 5;
 
     /** All groups, in the order they were created. Kept in memory only. */
-    private final List<Group> groups = new ArrayList<>();
+    private final List<Group> groups = new ArrayList<>();   // In-memory storage only; no database yet.
 
     /**
      * Checks whether the group limit has been reached.
@@ -67,9 +67,10 @@ public class GroupService {
         for (String memberName : memberNames) {
             members.add(new Member(memberName));
         }
-        // Group's constructor checks the member count and duplicate names.
+
+        // Group's constructor checks the member count and duplicate names and throws if invalid. If it returns, the group is valid.
         Group group = new Group(name, members);
-        groups.add(group);
+        groups.add(group);      // Store it in memory only; no database yet.
         return group;
     }
 
@@ -79,6 +80,7 @@ public class GroupService {
      * @return a read-only view of the groups, in creation order
      */
     public List<Group> getGroups() {
+        // Return an unmodifiable view of the list, so callers cannot add or remove groups.
         return Collections.unmodifiableList(groups);
     }
 }

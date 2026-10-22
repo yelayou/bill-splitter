@@ -53,7 +53,7 @@ public class Expense {
         this.amountCents = amountCents;
         this.payer = payer;
         this.splitStrategy = splitStrategy;
-        // Copy into a LinkedHashMap to keep the members' order, then wrap it read-only.
+        // Defensive copy into a LinkedHashMap to keep the members' order, then wrap it read-only.
         this.sharesCents = Collections.unmodifiableMap(new LinkedHashMap<>(sharesCents));
     }
 

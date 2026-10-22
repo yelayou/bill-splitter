@@ -8,10 +8,10 @@ import java.util.stream.Collectors;
 /**
  * Small text helpers shared by the console menus.
  */
-final class MenuText {
+final class JoinText {
 
     /** Utility class: no instances. */
-    private MenuText() {
+    private JoinText() {
     }
 
     /**
@@ -25,6 +25,7 @@ final class MenuText {
         return members.stream()
                 .map(Member::getName)
                 .collect(Collectors.joining(", "));
+
         /* Classic way: build a StringBuilder and append each name with a comma in between.
         StringBuilder result = new StringBuilder();
         for (Member m : members) {

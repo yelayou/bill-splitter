@@ -5,6 +5,7 @@ import com.billsplitter.model.EqualSplit;
 import com.billsplitter.model.Expense;
 import com.billsplitter.model.Group;
 import com.billsplitter.model.Member;
+import com.billsplitter.model.SelectedSplit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -103,6 +104,16 @@ class ExpenseServiceTest {
         assertEquals(2000, alice.getBalanceCents());
         assertEquals(-2000, bob.getBalanceCents());
         assertEquals(0, carol.getBalanceCents());
+    }
+
+    @Test
+    void selectedExpenseOnlyChargesSelectedMembers() {
+        // Alice pays $30 for Bob and Carol only: she is owed $30, they owe $15 each.
+        service.addExpense(group, "Concert tickets", 3000, alice, new SelectedSplit(List.of(bob, carol)));
+
+        assertEquals(3000, alice.getBalanceCents());
+        assertEquals(-1500, bob.getBalanceCents());
+        assertEquals(-1500, carol.getBalanceCents());
     }
 
     @Test

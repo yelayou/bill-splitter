@@ -11,6 +11,7 @@ import com.billsplitter.service.*;
 //import com.billsplitter.service.SettlementService;
 import com.billsplitter.util.MoneyFormatter;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -169,8 +170,9 @@ public class GroupMenu {
     private SplitStrategy readSplitStrategy(long amountCents) {
         System.out.println("How should it be split?");
         System.out.println("1. " + EqualSplit.LABEL);
-        System.out.println("2. " + CustomSplit.LABEL);
-        int choice = input.readInt("Split type: ", 1, 2);
+        System.out.println("2. " + SelectedSplit.LABEL);
+        System.out.println("3. " + CustomSplit.LABEL);
+        int choice = input.readInt("Split type: ", 1, 3);
 
         /* The switch expression returns a SplitStrategy, which is either an EqualSplit or a CustomSplit.
          * The service only sees the SplitStrategy interface, so it does not know which concrete class was chosen.
@@ -180,11 +182,35 @@ public class GroupMenu {
         return switch (choice) {
             // No state: EqualSplit always splits evenly, so the constructor takes no arguments.
             case 1 -> new EqualSplit();
+            // SelectedSplit needs to know who shares the cost, so readSelectedMembers() asks for them.
+            case 2 -> new SelectedSplit(readSelectedMembers());
             // CustomSplit needs the shares to be given to the constructor, so readCustomShares() asks for them.
-            case 2 -> new CustomSplit(readCustomShares(amountCents));
-            // readInt only returns 1 or 2, so this line never runs; the compiler needs it for an int switch.
+            case 3 -> new CustomSplit(readCustomShares(amountCents));
+            // readInt only returns 1 to 3, so this line never runs; the compiler needs it for an int switch.
             default -> throw new IllegalStateException("Unexpected split choice: " + choice);
         };
+    }
+
+    /**
+     * Asks, member by member, who shares the expense, until at least one member is selected.
+     *
+     * @return the selected members, in member order
+     */
+    private List<Member> readSelectedMembers() {
+        while (true) {
+            System.out.println("Who shares this expense?");
+            List<Member> selected = new ArrayList<>();
+            for (Member m : group.getMembers()) {
+                if (input.readYesNo("  Include " + m.getName() + "? (y/n): ")) {
+                    selected.add(m);
+                }
+            }
+            if (!selected.isEmpty()) {
+                return selected;
+            }
+            // Nobody selected: ask again, since an expense must be shared by someone.
+            System.out.println("Select at least one member.");
+        }
     }
 
     /**

@@ -24,13 +24,17 @@ public class BillSplitterApp {
         // try-with-resources closes it automatically when the app ends.
         try (Scanner scanner = new Scanner(System.in)) {
             // Build the objects here and pass them in ("wiring"); the menus never create their own.
-            MainMenu mainMenu = new MainMenu(new ConsoleInput(scanner), new GroupService(),
-                    new ExpenseService(), new SettlementService());
+            MainMenu mainMenu = new MainMenu(new ConsoleInput(scanner),
+                    new GroupService(),
+                    new ExpenseService(),
+                    new SettlementService());
+            // Start the main menu loop
             mainMenu.run();
         } catch (IllegalStateException e) {
-            // Input stream closed (for example Ctrl+D): exit cleanly instead of showing a stack trace.
+            // Input stream closed, exit cleanly.
             System.out.println();
             System.out.println(e.getMessage() + " Exiting.");
         }
+        // The try-with-resources block automatically closes the Scanner here.
     }
 }

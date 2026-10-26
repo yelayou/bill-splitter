@@ -24,6 +24,7 @@ class SplitStrategyTest {
         // Polymorphism: one list, declared with the interface type, holding different classes.
         List<SplitStrategy> strategies = List.of(
                 new EqualSplit(),
+                new SelectedSplit(List.of(bob, carol)),
                 new CustomSplit(Map.of(alice, 200L, bob, 300L, carol, 500L)));
 
         for (SplitStrategy strategy : strategies) {

@@ -7,7 +7,7 @@ Built as part of the Obsidi Academy Java / Spring Boot full-stack bootcamp.
 ## Features
 
 - Create up to 5 groups with 2–10 members each
-- Add expenses split equally among everyone or by custom amounts
+- Add expenses split equally among everyone, equally among selected members, or by custom amounts
 - View, edit and delete expenses
 - See each member's net balance
 - Settle up with the fewest possible payments

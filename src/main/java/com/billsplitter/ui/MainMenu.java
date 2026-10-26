@@ -162,7 +162,7 @@ public class MainMenu {
         }
         // Print the groups and ask the user to pick one. 0 means "Back" to the main menu.
         printGroups(groups);
-        int choice = input.readInt("Choose a group: ", 0, groups.size());   // 0 = Back, 1..groups.size() = the groups
+        int choice = input.readInt("Choose a group: ", 0, groups.size());   // 0 = Back, groups.size() = the groups
         if (choice == 0) {
             return; // Back to the main menu
         }

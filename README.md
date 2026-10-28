@@ -19,22 +19,52 @@ Built as part of the Obsidi Academy Java / Spring Boot full-stack bootcamp.
 - JUnit 5
 - Console UI (`java.util.Scanner`), data kept in memory
 
-## Getting started
+## Prerequisites
 
-Requires Java 21+ and Maven.
+- Java 21 or later
+- Maven 3.9 or later (or the Maven bundled with IntelliJ IDEA)
+- IntelliJ IDEA (optional; any IDE with Maven support works)
+
+## Setup
+
+1. **Clone the repository**
+
+   ```bash
+   git clone https://github.com/yelayou/bill-splitter.git
+   cd bill-splitter
+   ```
+
+2. **Open the project in IntelliJ IDEA** (optional)
+
+   Choose **File → Open** and select the cloned folder. IntelliJ detects `pom.xml` and imports it as a Maven project. If `src/test/java` is not marked as a test folder, open the Maven tool window and click **Reload All Maven Projects**.
+
+## Running the application
+
+The entry point is `com.billsplitter.BillSplitterApp`, which starts the console menu.
+
+**From the terminal:**
 
 ```bash
-git clone https://github.com/yelayou/bill-splitter.git
-cd bill-splitter
 mvn package
 java -jar target/bill-splitter-1.0.0.jar
 ```
 
-Run the tests with:
+**From IntelliJ:** open `BillSplitterApp.java` and click the green ▶ next to `main`, then choose **Run**.
+
+Follow the on-screen menus to create a group, add expenses and settle up. Press `Ctrl+D` (macOS/Linux) or `Ctrl+Z` then `Enter` (Windows) to exit at any prompt.
+
+## Running tests
+
+Unit tests are written with JUnit 5.
+
+**From the terminal:**
 
 ```bash
-mvn test
+mvn test                              # all tests
+mvn test -Dtest=SettlementServiceTest # one test class
 ```
+
+**From IntelliJ:** right-click the `src/test/java` folder or a test class and choose **Run 'All Tests'** / **Run '<TestClass>'**.
 
 ## Project structure
 
@@ -58,3 +88,17 @@ docs/diagrams/                    // class diagram and user flows
 ### User flows
 
 ![User flows](docs/diagrams/user-flow.png)
+
+## Notes
+
+- Data is stored in memory only; groups and expenses are lost when the program exits.
+- Amounts are stored as whole cents (`long`) to avoid floating-point rounding errors, and displayed in Canadian dollar format.
+- Settle up only suggests payments; it does not change anyone's balance.
+
+## Contributing
+
+Pull requests are welcome! For major changes, please open an issue first to discuss what you would like to change.
+
+## License
+
+This project is provided for educational purposes and does not include an explicit license.

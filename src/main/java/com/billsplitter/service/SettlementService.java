@@ -72,16 +72,17 @@ public class SettlementService {
      */
     private OpenAmount largest(List<OpenAmount> amounts) {
         // Lambda: compare entries by their cents
-        return Collections.max(amounts, Comparator.comparingLong(a -> a.cents));
-        /* Classic equivalent:
-        OpenAmount largest = amounts.get(0);
+        //return Collections.max(amounts, Comparator.comparingLong(a -> a.cents));
+
+        //Classic way: loop through the list and keep track of the largest one found so far.
+        OpenAmount largest = amounts.getFirst();
         for (OpenAmount a : amounts) {
             if (a.cents > largest.cents) {
                 largest = a;
             }
         }
         return largest;
-        */
+
     }
 
     /**

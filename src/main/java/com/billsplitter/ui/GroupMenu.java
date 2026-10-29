@@ -65,7 +65,7 @@ public class GroupMenu {
                 case "4" -> viewBalances();
                 case "5" -> settleUp();
                 case "0" -> running = false;
-                default -> System.out.println("Invalid option \"" + choice + "\". Please enter a number from 0 to 5.");
+                default -> ConsoleMessages.printError("Invalid option \"" + choice + "\". Please enter a number from 0 to 5.");
             }
         }
     }
@@ -74,15 +74,15 @@ public class GroupMenu {
      * Prints the group header and the list of options.
      */
     private void printOptions() {
-        System.out.println();
-        System.out.println("--- Group: " + group.getName() + " ---");
-        System.out.println("Members: " + JoinText.joinNames(group.getMembers()));
-        System.out.println("1. Add expense");
-        System.out.println("2. View expenses");
-        System.out.println("3. Edit or delete expense");
-        System.out.println("4. View balances");
-        System.out.println("5. Settle up");
-        System.out.println("0. Back to main menu");
+        ConsoleMessages.printInfo();
+        ConsoleMessages.printInfo("--- Group: " + group.getName() + " ---");
+        ConsoleMessages.printInfo("Members: " + JoinText.joinNames(group.getMembers()));
+        ConsoleMessages.printInfo("1. Add expense");
+        ConsoleMessages.printInfo("2. View expenses");
+        ConsoleMessages.printInfo("3. Edit or delete expense");
+        ConsoleMessages.printInfo("4. View balances");
+        ConsoleMessages.printInfo("5. Settle up");
+        ConsoleMessages.printInfo("0. Back to main menu");
     }
 
     /**
@@ -95,7 +95,7 @@ public class GroupMenu {
             expenseService.addExpense(group, expense);
             printExpense("Added", expense);     // Show a summary of the new expense
         } catch (IllegalArgumentException e) {
-            System.out.println("Could not add expense: " + e.getMessage());
+            ConsoleMessages.printError("Could not add expense: " + e.getMessage());
         }
     }
 
@@ -124,7 +124,7 @@ public class GroupMenu {
     private void editOrDeleteExpense() {
         List<Expense> expenses = group.getExpenses();
         if (expenses.isEmpty()) {
-            System.out.println("No expenses yet. Add one with option 1.");
+            ConsoleMessages.printWarning("No expenses yet. Add one with option 1.");
             return;
         }
         printExpenseTable(expenses);
@@ -136,26 +136,26 @@ public class GroupMenu {
         int index = number - 1;
         Expense chosen = expenses.get(index);
 
-        System.out.println("1. Edit");
-        System.out.println("2. Delete");
-        System.out.println("0. Cancel");
+        ConsoleMessages.printInfo("1. Edit");
+        ConsoleMessages.printInfo("2. Delete");
+        ConsoleMessages.printInfo("0. Cancel");
         int action = input.readInt("Choose: ", 0, 2);
         try {
             if (action == 1) {
-                System.out.println("Enter the new details for \"" + chosen.getDescription() + "\":");
+                ConsoleMessages.printInfo("Enter the new details for \"" + chosen.getDescription() + "\":");
                 Expense updated = readExpense();
                 expenseService.updateExpense(group, index, updated);
                 printExpense("Updated", updated);
             } else if (action == 2) {
                 if (input.readYesNo("Delete \"" + chosen.getDescription() + "\"? (y/n): ")) {
                     expenseService.deleteExpense(group, index);
-                    System.out.println("Deleted \"" + chosen.getDescription() + "\". Balances updated.");
+                    ConsoleMessages.printSuccess("Deleted \"" + chosen.getDescription() + "\". Balances updated.");
                 } else {
-                    System.out.println("Not deleted.");
+                    ConsoleMessages.printWarning("Not deleted.");
                 }
             }
         } catch (IllegalArgumentException e) {
-            System.out.println("Could not change expense: " + e.getMessage());
+            ConsoleMessages.printError("Could not change expense: " + e.getMessage());
         }
     }
 
@@ -168,10 +168,10 @@ public class GroupMenu {
      * @return the chosen split strategy
      */
     private SplitStrategy readSplitStrategy(long amountCents) {
-        System.out.println("How should it be split?");
-        System.out.println("1. " + EqualSplit.LABEL);
-        System.out.println("2. " + SelectedSplit.LABEL);
-        System.out.println("3. " + CustomSplit.LABEL);
+        ConsoleMessages.printInfo("How should it be split?");
+        ConsoleMessages.printInfo("1. " + EqualSplit.LABEL);
+        ConsoleMessages.printInfo("2. " + SelectedSplit.LABEL);
+        ConsoleMessages.printInfo("3. " + CustomSplit.LABEL);
         int choice = input.readInt("Split type: ", 1, 3);
 
         /* The switch expression returns a SplitStrategy, which is either an EqualSplit or a CustomSplit.
@@ -198,7 +198,7 @@ public class GroupMenu {
      */
     private List<Member> readSelectedMembers() {
         while (true) {
-            System.out.println("Who shares this expense?");
+            ConsoleMessages.printInfo("Who shares this expense?");
             List<Member> selected = new ArrayList<>();
             for (Member m : group.getMembers()) {
                 if (input.readYesNo("  Include " + m.getName() + "? (y/n): ")) {
@@ -209,7 +209,7 @@ public class GroupMenu {
                 return selected;
             }
             // Nobody selected: ask again, since an expense must be shared by someone.
-            System.out.println("Select at least one member.");
+            ConsoleMessages.printWarning("Select at least one member.");
         }
     }
 
@@ -222,7 +222,7 @@ public class GroupMenu {
      */
     private Map<Member, Long> readCustomShares(long amountCents) {
         while (true) {
-            System.out.println("Enter each member's share (total " + MoneyFormatter.format(amountCents) + "):");
+            ConsoleMessages.printInfo("Enter each member's share (total " + MoneyFormatter.format(amountCents) + "):");
             Map<Member, Long> shares = new LinkedHashMap<>(); // Keep the member order the same as the group.
             long sum = 0;
             for (Member m : group.getMembers()) {
@@ -238,7 +238,7 @@ public class GroupMenu {
             }
 
             // Wrong total: start the whole list again, so the user sees every share fresh.
-            System.out.println("Shares add up to " + MoneyFormatter.format(sum)
+            ConsoleMessages.printError("Shares add up to " + MoneyFormatter.format(sum)
                     + ", but the total is " + MoneyFormatter.format(amountCents) + ". Please try again.");
         }
     }
@@ -250,12 +250,12 @@ public class GroupMenu {
      * @param expense the expense
      */
     private void printExpense(String action, Expense expense) {
-        System.out.println(action + " \"" + expense.getDescription() + "\": "
+        ConsoleMessages.printSuccess(action + " \"" + expense.getDescription() + "\": "
                 + MoneyFormatter.format(expense.getAmountCents())
                 + " paid by " + expense.getPayer().getName());
         // Polymorphism: getLabel() runs EqualSplit's or CustomSplit's version, decided at runtime.
-        System.out.println("Split: " + expense.getSplitStrategy().getLabel());
-        System.out.println("Shares: " + describeShares(expense.getSharesCents()));
+        ConsoleMessages.printInfo("Split: " + expense.getSplitStrategy().getLabel());
+        ConsoleMessages.printInfo("Shares: " + describeShares(expense.getSharesCents()));
     }
 
     /**
@@ -269,7 +269,7 @@ public class GroupMenu {
             if (cents > 0) {
                 return cents;
             }
-            System.out.println("Amount must be more than $0.00.");
+            ConsoleMessages.printError("Amount must be more than $0.00.");
         }
     }
 
@@ -280,9 +280,9 @@ public class GroupMenu {
      */
     private Member readPayer() {
         List<Member> members = group.getMembers();
-        System.out.println("Who paid?");
+        ConsoleMessages.printInfo("Who paid?");
         for (int i = 0; i < members.size(); i++) {
-            System.out.println((i + 1) + ". " + members.get(i).getName());
+            ConsoleMessages.printInfo((i + 1) + ". " + members.get(i).getName());
         }
         int choice = input.readInt("Payer: ", 1, members.size());
         // The menu numbers members from 1, but the list index starts at 0.
@@ -319,7 +319,7 @@ public class GroupMenu {
     private void viewExpenses() {
         List<Expense> expenses = group.getExpenses();
         if (expenses.isEmpty()) {
-            System.out.println("No expenses yet. Add one with option 1.");
+            ConsoleMessages.printWarning("No expenses yet. Add one with option 1.");
             return;
         }
         printExpenseTable(expenses);
@@ -344,15 +344,15 @@ public class GroupMenu {
         // %-Ns = left-aligned text in N characters; %Ns = right-aligned (used for amounts).
         String row = "%-4s%-" + descWidth + "s  %-" + payerWidth + "s  %12s  %s%n";
 
-        System.out.println();
-        System.out.println("--- Expenses: " + group.getName() + " ---");
+        ConsoleMessages.printInfo();
+        ConsoleMessages.printInfo("--- Expenses: " + group.getName() + " ---");
         System.out.printf(row, "#", "Description", "Paid by", "Amount", "Split");
         for (int i = 0; i < expenses.size(); i++) {
             Expense e = expenses.get(i);
             System.out.printf(row, (i + 1) + ".", e.getDescription(), e.getPayer().getName(),
                     MoneyFormatter.format(e.getAmountCents()), e.getSplitStrategy().getLabel());
         }
-        System.out.println("Total spent: " + MoneyFormatter.format(totalCents));
+        ConsoleMessages.printInfo("Total spent: " + MoneyFormatter.format(totalCents));
     }
 
     /**
@@ -361,7 +361,7 @@ public class GroupMenu {
      */
     private void viewBalances() {
         if (group.getExpenses().isEmpty()) {
-            System.out.println("No expenses yet, so everyone is settled.");
+            ConsoleMessages.printWarning("No expenses yet, so everyone is settled.");
             return;
         }
         List<Member> members = group.getMembers();
@@ -371,8 +371,8 @@ public class GroupMenu {
         }
         String row = "%-" + nameWidth + "s  %12s  %s%n"; // %-Ns = left-aligned text in N characters; %Ns = right-aligned (used for amounts).
 
-        System.out.println();
-        System.out.println("--- Balances: " + group.getName() + " ---");
+        ConsoleMessages.printInfo();
+        ConsoleMessages.printInfo("--- Balances: " + group.getName() + " ---");
         System.out.printf(row, "Member", "Balance", "");
         for (Member m : members) {
             long cents = m.getBalanceCents();
@@ -402,22 +402,22 @@ public class GroupMenu {
      */
     private void settleUp() {
         if (group.getExpenses().isEmpty()) {
-            System.out.println("No expenses yet, so everyone is settled.");
+            ConsoleMessages.printWarning("No expenses yet, so everyone is settled.");
             return;
         }
         List<Settlement> settlements = settlementService.settle(group);
-        System.out.println();
-        System.out.println("--- Settle up: " + group.getName() + " ---");
+        ConsoleMessages.printInfo();
+        ConsoleMessages.printInfo("--- Settle up: " + group.getName() + " ---");
         if (settlements.isEmpty()) {
-            System.out.println("Everyone is already settled. No payments needed.");
+            ConsoleMessages.printSuccess("Everyone is already settled. No payments needed.");
             return;
         }
         for (Settlement s : settlements) {
             // Record getters have no "get" prefix: from(), to(), amountCents().
-            System.out.println(s.from().getName() + " pays " + s.to().getName()
+            ConsoleMessages.printInfo(s.from().getName() + " pays " + s.to().getName()
                     + " " + MoneyFormatter.format(s.amountCents()));
         }
         int count = settlements.size();
-        System.out.println(count + (count == 1 ? " payment settles" : " payments settle") + " all balances.");
+        ConsoleMessages.printInfo(count + (count == 1 ? " payment settles" : " payments settle") + " all balances.");
     }
 }

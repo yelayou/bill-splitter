@@ -29,7 +29,7 @@ public class ConsoleInput {
      * @throws IllegalStateException if the input stream is closed (for example Ctrl+D)
      */
     public String readLine(String prompt) {
-        System.out.print(prompt);
+        ConsoleMessages.printPrompt(prompt);
         if (!scanner.hasNextLine()) {
             throw new IllegalStateException("Input closed.");
         }
@@ -54,7 +54,7 @@ public class ConsoleInput {
                     return value;
                 }
             }
-            System.out.println("Please enter a whole number from " + min + " to " + max + ".");
+            ConsoleMessages.printError("Please enter a whole number from " + min + " to " + max + ".");
         }
     }
 
@@ -70,7 +70,7 @@ public class ConsoleInput {
             if (!text.isEmpty()) {
                 return text;
             }
-            System.out.println("This cannot be empty.");
+            ConsoleMessages.printError("This cannot be empty.");
         }
     }
 
@@ -89,7 +89,7 @@ public class ConsoleInput {
             if (text.equals("n") || text.equals("no")) {
                 return false;
             }
-            System.out.println("Please enter y or n.");
+            ConsoleMessages.printError("Please enter y or n.");
         }
     }
 
@@ -106,7 +106,7 @@ public class ConsoleInput {
                 return MoneyFormatter.parse(text);
             } catch (IllegalArgumentException e) {
                 // Bad amount: show why and ask again instead of crashing.
-                System.out.println(e.getMessage());
+                ConsoleMessages.printError(e.getMessage());
             }
         }
     }

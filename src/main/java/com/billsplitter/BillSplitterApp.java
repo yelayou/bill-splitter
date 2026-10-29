@@ -4,6 +4,7 @@ import com.billsplitter.service.ExpenseService;
 import com.billsplitter.service.GroupService;
 import com.billsplitter.service.SettlementService;
 import com.billsplitter.ui.ConsoleInput;
+import com.billsplitter.ui.ConsoleMessages;
 import com.billsplitter.ui.MainMenu;
 
 import java.util.Scanner;
@@ -19,7 +20,7 @@ public class BillSplitterApp {
      * @param args command-line arguments (not used)
      */
     public static void main(String[] args) {
-        System.out.println("=== Bill Splitter ===");
+        ConsoleMessages.printInfo("=== Bill Splitter ===");
         // One Scanner for the whole app: several Scanners on System.in can lose input.
         // try-with-resources closes it automatically when the app ends.
         try (Scanner scanner = new Scanner(System.in)) {
@@ -32,8 +33,8 @@ public class BillSplitterApp {
             mainMenu.run();
         } catch (IllegalStateException e) {
             // Input stream closed, exit cleanly.
-            System.out.println();
-            System.out.println(e.getMessage() + " Exiting.");
+            ConsoleMessages.printInfo();
+            ConsoleMessages.printError(e.getMessage() + " Exiting.");
         }
         // The try-with-resources block automatically closes the Scanner here.
     }

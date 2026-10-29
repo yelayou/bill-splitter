@@ -54,21 +54,21 @@ public class MainMenu {
                 case "1" -> createGroup();
                 case "2" -> openGroup();
                 case "0" -> running = false;
-                default -> System.out.println("Invalid option \"" + choice + "\". Please enter 1, 2 or 0.");
+                default -> ConsoleMessages.printError("Invalid option \"" + choice + "\". Please enter 1, 2 or 0.");
             }
         }
-        System.out.println("Goodbye!");
+        ConsoleMessages.printInfo("Goodbye!");
     }
 
     /**
      * Prints the list of options.
      */
     private void printOptions() {
-        System.out.println();
-        System.out.println("--- Main Menu ---");
-        System.out.println("1. Create group");
-        System.out.println("2. Open group");
-        System.out.println("0. Exit");
+        ConsoleMessages.printInfo();
+        ConsoleMessages.printInfo("--- Main Menu ---");
+        ConsoleMessages.printInfo("1. Create group");
+        ConsoleMessages.printInfo("2. Open group");
+        ConsoleMessages.printInfo("0. Exit");
     }
 
     /**
@@ -77,7 +77,7 @@ public class MainMenu {
     private void createGroup() {
         // Check the limit first, so the user doesn't type everything for nothing.
         if (groupService.isFull()) {
-            System.out.println("You already have " + GroupService.MAX_GROUPS + " groups, the maximum.");
+            ConsoleMessages.printWarning("You already have " + GroupService.MAX_GROUPS + " groups, the maximum.");
             return;
         }
         // Ask for the name and members.
@@ -93,10 +93,10 @@ public class MainMenu {
         // One block handles both exception types the same way.
         try {
             Group group = groupService.createGroup(groupName, memberNames);
-            System.out.println("Group \"" + group.getName() + "\" created with "
+            ConsoleMessages.printSuccess("Group \"" + group.getName() + "\" created with "
                     + group.getMembers().size() + " members: " + JoinText.joinNames(group.getMembers()));
         } catch (IllegalArgumentException | IllegalStateException e) {
-            System.out.println("Could not create group: " + e.getMessage());
+            ConsoleMessages.printError("Could not create group: " + e.getMessage());
         }
     }
 
@@ -111,7 +111,7 @@ public class MainMenu {
             if (!groupService.groupNameExists(name)) {
                 return name;
             }
-            System.out.println("A group named \"" + name + "\" already exists.");
+            ConsoleMessages.printError("A group named \"" + name + "\" already exists.");
         }
     }
 
@@ -126,7 +126,7 @@ public class MainMenu {
         while (names.size() < count) {
             String name = input.readNonBlank("Member " + (names.size() + 1) + ": ");
             if (containsIgnoreCase(names, name)) {
-                System.out.println("\"" + name + "\" is already in this group.");
+                ConsoleMessages.printError("\"" + name + "\" is already in this group.");
             } else {
                 names.add(name);
             }
@@ -157,7 +157,7 @@ public class MainMenu {
         // Get the groups from the service, not from the menu: the service is the source of truth.
         List<Group> groups = groupService.getGroups();
         if (groups.isEmpty()) {
-            System.out.println("No groups yet. Create one first (option 1).");
+            ConsoleMessages.printWarning("No groups yet. Create one first (option 1).");
             return;
         }
         // Print the groups and ask the user to pick one. 0 means "Back" to the main menu.
@@ -179,13 +179,13 @@ public class MainMenu {
      * @param groups the groups to list
      */
     private void printGroups(List<Group> groups) {
-        System.out.println();
-        System.out.println("--- Your Groups ---");
+        ConsoleMessages.printInfo();
+        ConsoleMessages.printInfo("--- Your Groups ---");
         for (int i = 0; i < groups.size(); i++) {
             Group group = groups.get(i);
-            System.out.println((i + 1) + ". " + group.getName()
+            ConsoleMessages.printInfo((i + 1) + ". " + group.getName()
                     + " (" + group.getMembers().size() + " members)");
         }
-        System.out.println("0. Back");
+        ConsoleMessages.printInfo("0. Back");
     }
 }

@@ -67,7 +67,7 @@ public class ExpenseService {
      */
     public void addExpense(Group group, Expense expense) {
         group.addExpense(expense);
-        recalculateBalances(group); // Recalculate balances after adding the expense
+        recalculateBalances(group);
     }
 
     /**
@@ -98,33 +98,30 @@ public class ExpenseService {
     }
 
     /**
-     * Recalculates every member's balance from scratch, using all of the group's expenses.
+     * Recalculates every member's balance from scratch, using all the group's expenses.
      * <p>
      * For each expense the payer is credited the full amount, and each member is debited
      * their share. A payer who also has a share ends up with: amount - own share.
      *
      * @param group the group to recalculate
      */
-    public void recalculateBalances(Group group) {
+    private void recalculateBalances(Group group) {
+        // Reset all balances to $0 before recalculating.
         for (Member m : group.getMembers()) {
             m.resetBalance();
         }
-        /*
-         * For each expense, the payer is credited the full amount, and each member is debited their share.
-         * A payer who also has a share ends up with: amount - own share.
-         */
+
+        // Replay every expense: credit the payer, debit each share.
         for (Expense expense : group.getExpenses()) {
+            // Add the full amount to the payer's balance.
             expense.getPayer().adjustBalance(expense.getAmountCents());
 
             // entrySet() gives each key-value pair: the member and their share.
             for (Map.Entry<Member, Long> entry : expense.getSharesCents().entrySet()) {
-                entry.getKey().adjustBalance(-entry.getValue());    // Subtract the share from the member's balance
+                // Subtract the share from the member's balance.
+                entry.getKey().adjustBalance(-entry.getValue());
             }
-            //Classic for-loop version:
-            //for (Member m : group.getMembers()) {
-            //    long share = expense.getSharesCents().get(m);
-            //    m.adjustBalance(-share);
-            //}
+
         }
     }
 }

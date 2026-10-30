@@ -159,8 +159,8 @@ public class GroupMenu {
                 printExpense("Updated", updated);
             } else if (action == 2) {
                 if (input.readYesNo("Delete \"" + chosen.getDescription() + "\"? (y/n): ")) {
-                    expenseService.deleteExpense(group, index);
-                    ConsoleMessages.printSuccess("Deleted \"" + chosen.getDescription() + "\". Balances updated.");
+                    Expense deleted = expenseService.deleteExpense(group, index);
+                    ConsoleMessages.printSuccess("Deleted \"" + deleted.getDescription() + "\". Balances updated.");
                 } else {
                     ConsoleMessages.printWarning("Not deleted.");
                 }

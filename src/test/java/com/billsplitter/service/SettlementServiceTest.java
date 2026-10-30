@@ -39,23 +39,27 @@ class SettlementServiceTest {
 
     @Test
     void twoPeopleNeedOnePayment() {
+        // Alice is owed $10, Bob owes $10, Carol is settled.
         alice.adjustBalance(1000);
         bob.adjustBalance(-1000);
         carol.adjustBalance(0);
 
+        // The greedy algorithm should have Bob pay Alice $10, and Carol does not need to pay or receive anything.
         List<Settlement> settlements = service.settle(group);
 
+        // Records compare by value, so whole lists can be checked with one assertEquals.
         assertEquals(List.of(new Settlement(bob, alice, 1000)), settlements);
     }
 
     @Test
     void largestDebtorPaysLargestCreditorFirst() {
-        // Balances from the step 7 example.
+        // Alice is owed $67.50, Bob owes $47.50, Carol is owed $2.50, Dan owes $22.50.
         alice.adjustBalance(6750);
         bob.adjustBalance(-4750);
         carol.adjustBalance(250);
         dan.adjustBalance(-2250);
 
+        // The greedy algorithm should have Bob pay Alice $47.50, then Dan pay Alice $20.00 and Carol $2.50.
         List<Settlement> settlements = service.settle(group);
 
         // Records compare by value, so whole lists can be checked with one assertEquals.

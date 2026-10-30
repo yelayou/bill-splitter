@@ -29,34 +29,41 @@ public class SettlementService {
      * @return the suggested payments, in the order they were found; empty if everyone is settled
      */
     public List<Settlement> settle(Group group) {
+        // Create working lists of who owes money and who is owed money.
         List<OpenAmount> debtors = new ArrayList<>();
         List<OpenAmount> creditors = new ArrayList<>();
+
+        // Populate the working lists with members who have non-zero balances.
         for (Member m : group.getMembers()) {
             long balance = m.getBalanceCents();
             if (balance < 0) {
-                // Store debts as positive numbers, so both lists can be compared the same way.
+                // Store debts as positive numbers, so both lists can be compared the same way in largest().
                 debtors.add(new OpenAmount(m, -balance));
             } else if (balance > 0) {
                 creditors.add(new OpenAmount(m, balance));
             }
         }
 
-        List<Settlement> settlements = new ArrayList<>(); // Will hold the suggested payments.
+        List<Settlement> settlements = new ArrayList<>();
         // Balances always add up to $0, so both lists run out at the same time.
         while (!debtors.isEmpty() && !creditors.isEmpty()) {
+            // Find the largest debtor and the largest creditor.
             OpenAmount debtor = largest(debtors);
             OpenAmount creditor = largest(creditors);
 
             // Pay the smaller amount: that fully settles at least one of the two.
+            // Math.min() is equivalent to the ternary expression (debtor.cents < creditor.cents ? debtor.cents : creditor.cents)
             long payment = Math.min(debtor.cents, creditor.cents);
-            settlements.add(new Settlement(debtor.member, creditor.member, payment));
 
+            // Add a suggested payment to the settlements list and reduce the amounts.
+            settlements.add(new Settlement(debtor.member, creditor.member, payment));
             debtor.cents -= payment;
             creditor.cents -= payment;
+
+            // If the debtor has no more to pay, or creditor has no more to receive, remove them from the list.
             if (debtor.cents == 0) {
                 debtors.remove(debtor);
-            }
-            if (creditor.cents == 0) {
+            }if (creditor.cents == 0) {
                 creditors.remove(creditor);
             }
         }
@@ -82,12 +89,12 @@ public class SettlementService {
             }
         }
         return largest;
-
     }
 
     /**
      * Working copy of how much a member still owes or is owed while settling.
-     * A private class, not a record, because {@code cents} must change as payments are made.
+     * A private class rather than a record: member is final, but cents is not,
+     * because it goes down after each payment. Record fields are always final.
      */
     private static class OpenAmount {
 

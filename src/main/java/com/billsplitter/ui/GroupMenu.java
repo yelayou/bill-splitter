@@ -60,10 +60,19 @@ public class GroupMenu {
             String choice = input.readLine("Choose an option: ");
             switch (choice) {
                 case "1" -> addExpense();
-                case "2" -> viewExpenses();
+                case "2" -> {
+                    viewExpenses();
+                    input.waitForEnter();
+                }
                 case "3" -> editOrDeleteExpense();
-                case "4" -> viewBalances();
-                case "5" -> settleUp();
+                case "4" -> {
+                    viewBalances();
+                    input.waitForEnter();
+                }
+                case "5" -> {
+                    settleUp();
+                    input.waitForEnter();
+                }
                 case "0" -> running = false;
                 default -> ConsoleMessages.printError("Invalid option \"" + choice + "\". Please enter a number from 0 to 5.");
             }
@@ -77,6 +86,8 @@ public class GroupMenu {
         ConsoleMessages.printInfo();
         ConsoleMessages.printInfo("--- Group: " + group.getName() + " ---");
         ConsoleMessages.printInfo("Members: " + JoinText.joinNames(group.getMembers()));
+        ConsoleMessages.printInfo("----- Options -----");
+        ConsoleMessages.printInfo();
         ConsoleMessages.printInfo("1. Add expense");
         ConsoleMessages.printInfo("2. View expenses");
         ConsoleMessages.printInfo("3. Edit or delete expense");

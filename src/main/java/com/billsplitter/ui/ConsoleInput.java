@@ -9,6 +9,9 @@ import java.util.Scanner;
  */
 public class ConsoleInput {
 
+    /** The text shown when waiting for the user to press Enter. */
+    private static final String CONTINUE_PROMPT = "Press Enter to continue...";
+
     /** The single Scanner reading System.in; shared by all menus. */
     private final Scanner scanner;
 
@@ -109,5 +112,15 @@ public class ConsoleInput {
                 ConsoleMessages.printError(e.getMessage());
             }
         }
+    }
+
+    /**
+     * Waits for the user to press Enter.
+     * Any text typed before pressing Enter is ignored.
+     *
+     * @throws IllegalStateException if the input stream is closed (for example Ctrl+D)
+     */
+    public void waitForEnter() {
+        readLine(CONTINUE_PROMPT);
     }
 }

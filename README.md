@@ -1,6 +1,6 @@
-# Bill Splitter
+# DUTCHI — Bill Splitter
 
-A Java console application that tracks shared expenses in a group and settles balances with the fewest payments.
+A Java console application that tracks shared expenses in a group and settles balances with the fewest payments. In the terminal, the app is called **DUTCHI**.
 
 Built as part of the Obsidi Academy Java / Spring Boot full-stack bootcamp.
 
@@ -11,6 +11,25 @@ Built as part of the Obsidi Academy Java / Spring Boot full-stack bootcamp.
 - View, edit and delete expenses
 - See each member's net balance
 - Settle up with the fewest possible payments
+- Colored terminal UI (Aura theme): breadcrumb headers, box-drawn tables and ✔ / ⚠ / ✖ status messages
+
+### Preview
+
+```txt
+DUTCHI / WEEKEND TRIP / BALANCES
+────────────────────────────────────────────────
+TOTAL GROUP EXPENSES                     $450.00
+
+NET BALANCE
+┌────────┬─────────────┬─────────┐
+│ MEMBER │ NET BALANCE │ STATUS  │
+├────────┼─────────────┼─────────┤
+│ Alex   │      +$7.50 │ is owed │
+│ Sarah  │     +$87.50 │ is owed │
+│ John   │     -$32.50 │ owes    │
+│ David  │     -$62.50 │ owes    │
+└────────┴─────────────┴─────────┘
+```
 
 ## Tech stack
 
@@ -51,6 +70,8 @@ java -jar target/bill-splitter-1.0.0.jar
 
 **From IntelliJ:** open `BillSplitterApp.java` and click the green ▶ next to `main`, then choose **Run**.
 
+**Terminal tips:** the UI uses 24-bit ANSI colors and Unicode box-drawing characters, so it looks best in a dark terminal with UTF-8 encoding, such as IntelliJ's run window, iTerm2, macOS Terminal or Windows Terminal. If you see `?` instead of `─` or `✔`, set the terminal's encoding to UTF-8.
+
 Follow the on-screen menus to create a group, add expenses and settle up. Press `Ctrl+D` (macOS/Linux) or `Ctrl+Z` then `Enter` (Windows) to exit at any prompt.
 
 ## Running tests
@@ -73,7 +94,7 @@ src/main/java/com/billsplitter/
 ├── BillSplitterApp.java   // entry point
 ├── model/                 // Member, Group, Expense, Settlement, SplitStrategy
 ├── service/               // group, expense and settlement logic
-├── ui/                    // console menus and input
+├── ui/                    // console screens, layout, tables and input
 └── util/                  // money formatting
 src/test/java/com/billsplitter/   // JUnit 5 tests
 docs/diagrams/                    // class diagram and user flows

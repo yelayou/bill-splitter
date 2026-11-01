@@ -21,16 +21,27 @@ final class JoinText {
      * @return the names separated by ", "
      */
     static String joinNames(List<Member> members) {
-        // Method reference: turn each Member into its name, then join with ", "
+        return joinNames(members, ", ");
+    }
+
+    /**
+     * Joins member names with any separator, for example " · " for "Alice · Bob · Carol".
+     *
+     * @param members   the members to list
+     * @param separator the text placed between two names
+     * @return the names separated by {@code separator}
+     */
+    static String joinNames(List<Member> members, String separator) {
+        // Method reference: turn each Member into its name, then join with the separator
         return members.stream()
                 .map(Member::getName)
-                .collect(Collectors.joining(", "));
+                .collect(Collectors.joining(separator));
 
         /* Classic way: build a StringBuilder and append each name with a comma in between.
         StringBuilder result = new StringBuilder();
         for (Member m : members) {
             if (result.length() > 0) {
-                result.append(", ");
+                result.append(separator);
             }
             result.append(m.getName());
         }

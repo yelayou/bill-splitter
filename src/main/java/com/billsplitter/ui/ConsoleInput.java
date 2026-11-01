@@ -121,6 +121,6 @@ public class ConsoleInput {
      * @throws IllegalStateException if the input stream is closed (for example Ctrl+D)
      */
     public void waitForEnter() {
-        readLine(CONTINUE_PROMPT);
+        readLine(ConsoleMessages.hint(CONTINUE_PROMPT));
     }
 }

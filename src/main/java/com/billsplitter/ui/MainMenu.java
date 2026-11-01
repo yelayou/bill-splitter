@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Top-level console menu: create a group, open a group, or exit.
+ * The home screen: create a group, open a group, or quit.
  */
 public class MainMenu {
 
@@ -42,33 +42,35 @@ public class MainMenu {
     }
 
     /**
-     * Shows the menu and handles choices until the user picks {@code 0} (Exit).
+     * Shows the home screen and handles choices until the user picks {@code 0} (Quit).
      */
     public void run() {
         boolean running = true;
         while (running) {
             printOptions();
-            String choice = input.readLine("Choose an option: ");
+            String choice = input.readLine("Enter your choice: ");
             // Arrow-style switch (Java 14+): no "break" needed, and no fall-through bugs.
             switch (choice) {
                 case "1" -> createGroup();
                 case "2" -> openGroup();
                 case "0" -> running = false;
-                default -> ConsoleMessages.printError("Invalid option \"" + choice + "\". Please enter 1, 2 or 0.");
+                default -> ConsoleMessages.printError("Invalid choice \"" + choice + "\". Please enter 1, 2 or 0.");
             }
         }
         ConsoleMessages.printInfo("Goodbye!");
     }
 
     /**
-     * Prints the list of options.
+     * Prints the home screen: header, tagline and the list of actions.
      */
     private void printOptions() {
+        Screen.printHeaderWithLabel("Home");
+        ConsoleMessages.printInfo("Share the fun!");
+        Screen.printSection("Actions");
+        ConsoleMessages.printOption(1, "Create a group");
+        ConsoleMessages.printOption(2, "Open a group");
+        ConsoleMessages.printOption(0, "Quit");
         ConsoleMessages.printInfo();
-        ConsoleMessages.printInfo("--- Main Menu ---");
-        ConsoleMessages.printInfo("1. Create group");
-        ConsoleMessages.printInfo("2. Open group");
-        ConsoleMessages.printInfo("0. Exit");
     }
 
     /**
@@ -179,13 +181,14 @@ public class MainMenu {
      * @param groups the groups to list
      */
     private void printGroups(List<Group> groups) {
-        ConsoleMessages.printInfo();
-        ConsoleMessages.printInfo("--- Your Groups ---");
+        Screen.printHeader("Groups");
+        Screen.printSection("Your groups");
         for (int i = 0; i < groups.size(); i++) {
             Group group = groups.get(i);
-            ConsoleMessages.printInfo((i + 1) + ". " + group.getName()
+            ConsoleMessages.printOption(i + 1, group.getName()
                     + " (" + group.getMembers().size() + " members)");
         }
-        ConsoleMessages.printInfo("0. Back");
+        ConsoleMessages.printOption(0, "Back to home");
+        ConsoleMessages.printInfo();
     }
 }

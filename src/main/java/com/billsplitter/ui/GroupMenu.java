@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Console menu for working inside one group: expenses, balances and settle up.
+ * The group details screen: members, summary and actions for expenses, balances and settle up.
  */
 public class GroupMenu {
 
@@ -57,7 +57,7 @@ public class GroupMenu {
         boolean running = true;
         while (running) {
             printOptions();
-            String choice = input.readLine("Choose an option: ");
+            String choice = input.readLine("Enter your choice: ");
             switch (choice) {
                 case "1" -> addExpense();
                 case "2" -> {
@@ -74,26 +74,30 @@ public class GroupMenu {
                     input.waitForEnter();
                 }
                 case "0" -> running = false;
-                default -> ConsoleMessages.printError("Invalid option \"" + choice + "\". Please enter a number from 0 to 5.");
+                default -> ConsoleMessages.printError("Invalid choice \"" + choice + "\". Please enter a number from 0 to 5.");
             }
         }
     }
 
     /**
-     * Prints the group header and the list of options.
+     * Prints the group details screen: members, a short summary and the list of actions.
      */
     private void printOptions() {
+        List<Expense> expenses = group.getExpenses();
+        Screen.printHeader(group.getName());
+        Screen.printSection("Members");
+        ConsoleMessages.printInfo(JoinText.joinNames(group.getMembers(), " · "));
+        Screen.printSection("Summary");
+        Screen.printSummaryLine("Total expenses", MoneyFormatter.format(totalCents(expenses)));
+        Screen.printSummaryLine("Number of expenses", String.valueOf(expenses.size()));
+        Screen.printSection("Actions");
+        ConsoleMessages.printOption(1, "Add expense");
+        ConsoleMessages.printOption(2, "View expenses");
+        ConsoleMessages.printOption(3, "Edit or delete expense");
+        ConsoleMessages.printOption(4, "View balances");
+        ConsoleMessages.printOption(5, "Settle up");
+        ConsoleMessages.printOption(0, "Back to home");
         ConsoleMessages.printInfo();
-        ConsoleMessages.printInfo("--- Group: " + group.getName() + " ---");
-        ConsoleMessages.printInfo("Members: " + JoinText.joinNames(group.getMembers()));
-        ConsoleMessages.printInfo("----- Options -----");
-        ConsoleMessages.printInfo();
-        ConsoleMessages.printInfo("1. Add expense");
-        ConsoleMessages.printInfo("2. View expenses");
-        ConsoleMessages.printInfo("3. Edit or delete expense");
-        ConsoleMessages.printInfo("4. View balances");
-        ConsoleMessages.printInfo("5. Settle up");
-        ConsoleMessages.printInfo("0. Back to main menu");
     }
 
     /**
@@ -147,9 +151,9 @@ public class GroupMenu {
         int index = number - 1;
         Expense chosen = expenses.get(index);
 
-        ConsoleMessages.printInfo("1. Edit");
-        ConsoleMessages.printInfo("2. Delete");
-        ConsoleMessages.printInfo("0. Cancel");
+        ConsoleMessages.printOption(1, "Edit");
+        ConsoleMessages.printOption(2, "Delete");
+        ConsoleMessages.printOption(0, "Cancel");
         int action = input.readInt("Choose: ", 0, 2);
         try {
             if (action == 1) {
@@ -180,9 +184,9 @@ public class GroupMenu {
      */
     private SplitStrategy readSplitStrategy(long amountCents) {
         ConsoleMessages.printInfo("How should it be split?");
-        ConsoleMessages.printInfo("1. " + EqualSplit.LABEL);
-        ConsoleMessages.printInfo("2. " + SelectedSplit.LABEL);
-        ConsoleMessages.printInfo("3. " + CustomSplit.LABEL);
+        ConsoleMessages.printOption(1, EqualSplit.LABEL);
+        ConsoleMessages.printOption(2, SelectedSplit.LABEL);
+        ConsoleMessages.printOption(3, CustomSplit.LABEL);
         int choice = input.readInt("Split type: ", 1, 3);
 
         /* The switch expression returns a SplitStrategy, which is either an EqualSplit or a CustomSplit.
@@ -293,7 +297,7 @@ public class GroupMenu {
         List<Member> members = group.getMembers();
         ConsoleMessages.printInfo("Who paid?");
         for (int i = 0; i < members.size(); i++) {
-            ConsoleMessages.printInfo((i + 1) + ". " + members.get(i).getName());
+            ConsoleMessages.printOption(i + 1, members.get(i).getName());
         }
         int choice = input.readInt("Payer: ", 1, members.size());
         // The menu numbers members from 1, but the list index starts at 0.
@@ -337,33 +341,40 @@ public class GroupMenu {
     }
 
     /**
-     * Prints expenses as a numbered table, followed by the total spent.
+     * Prints expenses as a numbered box table, followed by the total spent.
      * Shared by View expenses and Edit or delete expense.
      *
      * @param expenses the expenses to print; not empty
      */
     private void printExpenseTable(List<Expense> expenses) {
-        // Size the text columns to the longest value, so the table lines up.
-        int descWidth = "Description".length();
-        int payerWidth = "Paid by".length();
-        long totalCents = 0;
-        for (Expense e : expenses) {
-            descWidth = Math.max(descWidth, e.getDescription().length());
-            payerWidth = Math.max(payerWidth, e.getPayer().getName().length());
-            totalCents += e.getAmountCents();
-        }
-        // %-Ns = left-aligned text in N characters; %Ns = right-aligned (used for amounts).
-        String row = "%-4s%-" + descWidth + "s  %-" + payerWidth + "s  %12s  %s%n";
-
-        ConsoleMessages.printInfo();
-        ConsoleMessages.printInfo("--- Expenses: " + group.getName() + " ---");
-        System.out.printf(row, "#", "Description", "Paid by", "Amount", "Split");
+        // BoxTable sizes each column to its longest cell, so the borders line up.
+        BoxTable table = new BoxTable("#", "DESCRIPTION", "PAID BY", "AMOUNT", "SPLIT")
+                .align(0, BoxTable.Align.CENTER)
+                .align(3, BoxTable.Align.RIGHT);    // Right-aligned, so the decimal points line up.
         for (int i = 0; i < expenses.size(); i++) {
             Expense e = expenses.get(i);
-            System.out.printf(row, (i + 1) + ".", e.getDescription(), e.getPayer().getName(),
+            // The table numbers expenses from 1, but the list index starts at 0.
+            table.addRow(String.valueOf(i + 1), e.getDescription(), e.getPayer().getName(),
                     MoneyFormatter.format(e.getAmountCents()), e.getSplitStrategy().getLabel());
         }
-        ConsoleMessages.printInfo("Total spent: " + MoneyFormatter.format(totalCents));
+
+        Screen.printHeader(group.getName(), "Expenses");
+        Screen.printTable(table);
+        Screen.printSummaryLine("Total spent", MoneyFormatter.format(totalCents(expenses)));
+    }
+
+    /**
+     * Adds up the amounts of a list of expenses.
+     *
+     * @param expenses the expenses to add up
+     * @return the total in cents; 0 for an empty list
+     */
+    private long totalCents(List<Expense> expenses) {
+        long total = 0;
+        for (Expense e : expenses) {
+            total += e.getAmountCents();
+        }
+        return total;
     }
 
     /**
@@ -375,20 +386,29 @@ public class GroupMenu {
             ConsoleMessages.printWarning("No expenses yet, so everyone is settled.");
             return;
         }
-        List<Member> members = group.getMembers();
-        int nameWidth = "Member".length(); // Size the name column to the longest member name, so the table lines up.
-        for (Member m : members) {
-            nameWidth = Math.max(nameWidth, m.getName().length());
-        }
-        String row = "%-" + nameWidth + "s  %12s  %s%n"; // %-Ns = left-aligned text in N characters; %Ns = right-aligned (used for amounts).
-
-        ConsoleMessages.printInfo();
-        ConsoleMessages.printInfo("--- Balances: " + group.getName() + " ---");
-        System.out.printf(row, "Member", "Balance", "");
-        for (Member m : members) {
+        BoxTable table = new BoxTable("MEMBER", "NET BALANCE", "STATUS")
+                .align(1, BoxTable.Align.RIGHT);    // Right-aligned, so the decimal points line up.
+        for (Member m : group.getMembers()) {
             long cents = m.getBalanceCents();
-            System.out.printf(row, m.getName(), MoneyFormatter.format(cents), describeBalance(cents));
+            table.addRow(m.getName(), signedAmount(cents), describeBalance(cents));
         }
+
+        Screen.printHeader(group.getName(), "Balances");
+        Screen.printSummaryLine("TOTAL GROUP EXPENSES", MoneyFormatter.format(totalCents(group.getExpenses())));
+        Screen.printSection("Net balance");
+        Screen.printTable(table);
+    }
+
+    /**
+     * Formats a balance with an explicit sign, for example "+$7.50", "-$32.50" or "$0.00".
+     * {@link MoneyFormatter#format(long)} already adds the minus; this adds the plus.
+     *
+     * @param cents the balance in cents
+     * @return the formatted balance
+     */
+    private String signedAmount(long cents) {
+        String amount = MoneyFormatter.format(cents);
+        return cents > 0 ? "+" + amount : amount;
     }
 
     /**
@@ -417,18 +437,19 @@ public class GroupMenu {
             return;
         }
         List<Settlement> settlements = settlementService.settle(group);
-        ConsoleMessages.printInfo();
-        ConsoleMessages.printInfo("--- Settle up: " + group.getName() + " ---");
+        Screen.printHeader(group.getName(), "Settle up");
         if (settlements.isEmpty()) {
             ConsoleMessages.printSuccess("Everyone is already settled. No payments needed.");
             return;
         }
+        Screen.printSection("Suggested settlements");
         for (Settlement s : settlements) {
             // Record getters have no "get" prefix: from(), to(), amountCents().
-            ConsoleMessages.printInfo(s.from().getName() + " pays " + s.to().getName()
-                    + " " + MoneyFormatter.format(s.amountCents()));
+            Screen.printSummaryLine(s.from().getName() + " pays " + s.to().getName(),
+                    MoneyFormatter.format(s.amountCents()));
         }
         int count = settlements.size();
+        ConsoleMessages.printInfo();
         ConsoleMessages.printInfo(count + (count == 1 ? " payment settles" : " payments settle") + " all balances.");
     }
 }

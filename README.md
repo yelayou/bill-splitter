@@ -87,6 +87,32 @@ mvn test -Dtest=SettlementServiceTest # one test class
 
 **From IntelliJ:** right-click the `src/test/java` folder or a test class and choose **Run 'All Tests'** / **Run '<TestClass>'**.
 
+### What is tested
+
+102 tests in 17 classes cover every package:
+
+| Package | Tests | What they check |
+|---|---|---|
+| `model` | 19 | each split strategy, leftover cents, `Expense` and `Settlement` validation; one contract test runs the same checks on every `SplitStrategy` |
+| `service` | 25 | creating groups (unique names, 2–10 members, max 5), adding, editing and deleting expenses, balances, and the greedy settle-up |
+| `ui` | 50 | input retries, colors and icons, box tables, screen layout, and whole scripted menu sessions |
+| `util` | 6 | money formatting |
+| app | 2 | `main()` start-up and closed input |
+
+The console UI is tested without typing: each test passes a `Scanner` over a String (for example `"1\nGroceries\n120\n1\n1\n0\n"`) into the menu, and the `OutputCapture` test helper redirects `System.out` and removes the color codes, so assertions match the text the user reads.
+
+### Code coverage
+
+Coverage is measured with [JaCoCo](https://www.jacoco.org/jacoco/). It is not in `pom.xml`, so run it by its full plugin name:
+
+```bash
+mvn clean org.jacoco:jacoco-maven-plugin:0.8.12:prepare-agent test org.jacoco:jacoco-maven-plugin:0.8.12:report
+```
+
+Then open `target/site/jacoco/index.html` in a browser. Current result: **96.8% of lines** and **89.4% of branches**. Most of what's left is defensive `catch` blocks that the UI's own validation makes unreachable.
+
+**From IntelliJ:** right-click `src/test/java` and choose **More Run/Debug → Run 'All Tests' with Coverage**.
+
 ## Project structure
 
 ```
@@ -96,7 +122,7 @@ src/main/java/com/billsplitter/
 ├── service/               // group, expense and settlement logic
 ├── ui/                    // console screens, layout, tables and input
 └── util/                  // money formatting
-src/test/java/com/billsplitter/   // JUnit 5 tests
+src/test/java/com/billsplitter/   // JUnit 5 tests, same packages as main, plus OutputCapture
 docs/diagrams/                    // class diagram and user flows
 ```
 

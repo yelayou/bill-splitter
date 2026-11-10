@@ -19,7 +19,7 @@ public abstract class AbstractEvenSplit implements SplitStrategy {
      * @return a non-empty list of members who share the cost, in member order
      * @throws IllegalArgumentException if members are invalid (for example, if a selected member is not in the group)
      */
-    protected abstract List<Member> sharers(List<Member> members);
+    protected abstract List<Member> getSharers(List<Member> members);
 
     /**
      * Splits an amount evenly among the members who share the cost.
@@ -29,12 +29,12 @@ public abstract class AbstractEvenSplit implements SplitStrategy {
      * @param members     all members of the group, in order
      * @param payer       the member who gets the leftover cents if they share the cost
      * @return each member's share, in member order; the shares add up to {@code amountCents}
-     * @throws IllegalArgumentException if {@link #sharers(List)} rejects invalid members
+     * @throws IllegalArgumentException if {@link #getSharers(List)} rejects invalid members
      */
     @Override
     public final Map<Member, Long> split(long amountCents, List<Member> members, Member payer) {
         // Get the members who share the cost, as determined by the subclass.
-        List<Member> sharers = sharers(members);
+        List<Member> sharers = getSharers(members);
 
         // Integer division drops the remainder: 1000 / 3 = 333, and 1000 % 3 = 1 is left over.
         long baseShare = amountCents / sharers.size();

@@ -34,6 +34,9 @@ public class GroupMenu {
     /** Works out the payments that settle the group. */
     private final SettlementService settlementService;
 
+    /** The number of options in the menu.*/
+    private int SelectedOptionCount;
+
     /**
      * Creates the menu for one group.
      *
@@ -48,6 +51,7 @@ public class GroupMenu {
         this.group = group;
         this.expenseService = expenseService;
         this.settlementService = settlementService;
+        this.SelectedOptionCount = 0;
     }
 
     /**
@@ -59,17 +63,26 @@ public class GroupMenu {
             printOptions();
             String choice = input.readLine("Enter your choice: ");
             switch (choice) {
-                case "1" -> addExpense();
+                case "1" -> {
+                    this.SelectedOptionCount++;
+                    addExpense();
+                }
                 case "2" -> {
                     viewExpenses();
+                    this.SelectedOptionCount++;
                     input.waitForEnter();
                 }
-                case "3" -> editOrDeleteExpense();
+                case "3" -> {
+                    this.SelectedOptionCount++;
+                    editOrDeleteExpense();
+                }
                 case "4" -> {
+                    this.SelectedOptionCount++;
                     viewBalances();
                     input.waitForEnter();
                 }
                 case "5" -> {
+                    this.SelectedOptionCount++;
                     settleUp();
                     input.waitForEnter();
                 }
@@ -85,6 +98,7 @@ public class GroupMenu {
     private void printOptions() {
         List<Expense> expenses = group.getExpenses();
         Screen.printHeader(group.getName());
+        Screen.printSummaryLine("Number of selected options", String.valueOf(this.SelectedOptionCount));
         Screen.printSection("Members");
         ConsoleMessages.printInfo(JoinText.joinNames(group.getMembers(), " · "));
         Screen.printSection("Summary");

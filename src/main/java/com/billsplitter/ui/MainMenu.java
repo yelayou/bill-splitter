@@ -25,6 +25,7 @@ public class MainMenu {
     /** Passed on to each group menu, for settling up. */
     private final SettlementService settlementService;
 
+
     /**
      * Creates the main menu.
      *

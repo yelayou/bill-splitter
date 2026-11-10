@@ -58,7 +58,7 @@ public class SelectedSplit extends AbstractEvenSplit {
      * @throws IllegalArgumentException if any selected member is not in the group
      */
     @Override
-    protected List<Member> sharers(List<Member> members) {
+    protected List<Member> getSharers(List<Member> members) {
         if (!members.containsAll(selected)) {
             throw new IllegalArgumentException("Every selected member must be in the group.");
         }

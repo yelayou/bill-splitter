@@ -31,7 +31,7 @@ public class EqualSplit extends AbstractEvenSplit {
      * @return all members of the group
      */
     @Override
-    protected List<Member> sharers(List<Member> members) {
+    protected List<Member> getSharers(List<Member> members) {
         return members;
     }
 }

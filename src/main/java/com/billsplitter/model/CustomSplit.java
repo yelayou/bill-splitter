@@ -64,6 +64,6 @@ public class CustomSplit implements SplitStrategy {
             throw new IllegalArgumentException("Shares add up to " + sum
                     + " cents, but the expense is " + amountCents + " cents.");
         }
-        return new LinkedHashMap<>(sharesCents);
+        return new LinkedHashMap<>(sharesCents); // Defensive copy: later changes to the caller's map cannot change this split.
     }
 }

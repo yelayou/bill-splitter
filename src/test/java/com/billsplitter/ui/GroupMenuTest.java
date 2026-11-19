@@ -13,10 +13,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -223,5 +226,32 @@ class GroupMenuTest {
         runSession("9\n0\n");
 
         assertTrue(console.text().contains("✖ Invalid choice \"9\". Please enter a number from 0 to 5."));
+    }
+
+    @Test
+    void actionsChosenCountsOnlyValidActions() {
+        // 2 = View expenses (+ Enter), 4 = View balances (+ Enter), 9 = invalid, 0 = Back.
+        runSession("2\n\n4\n\n9\n0\n");
+
+        // The group screen is printed before every choice, so the counter is shown 4 times:
+        // at the start (0), after 2 (1), after 4 (2), and after the invalid 9 (still 2).
+        // 0 (Back) leaves the menu, so nothing is printed after it.
+        assertEquals(List.of(0, 1, 2, 2), actionsChosenShown());
+    }
+
+    /**
+     * Reads every "Actions chosen" value printed during the session, in order.
+     * The value is pushed to the right of the line, so a regex skips the spaces in between.
+     *
+     * @return the counter values, in the order they were printed
+     */
+    private List<Integer> actionsChosenShown() {
+        Matcher matcher = Pattern.compile("Actions chosen\\s+(\\d+)").matcher(console.text());
+        List<Integer> values = new ArrayList<>();
+        // find() moves to the next match each time; group(1) is the number in the brackets.
+        while (matcher.find()) {
+            values.add(Integer.parseInt(matcher.group(1)));
+        }
+        return values;
     }
 }

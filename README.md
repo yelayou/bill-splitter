@@ -2,7 +2,7 @@
 
 A Java console application that tracks shared expenses in a group and settles balances with the fewest payments. In the terminal, the app is called **DUTCHI**.
 
-Built as part of the Obsidi Academy Java / Spring Boot full-stack bootcamp.
+Built by **Yelayou Endale** as part of the Obsidi Academy Java / Spring Boot full-stack bootcamp.
 
 ## Features
 
@@ -148,4 +148,6 @@ Pull requests are welcome! For major changes, please open an issue first to disc
 
 ## License
 
-This project is provided for educational purposes and does not include an explicit license.
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Yelayou Endale.
+
+You are free to use, copy, modify and share this code, as long as the copyright notice and license text are kept.
